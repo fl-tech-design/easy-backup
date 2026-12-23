@@ -3,12 +3,14 @@
 > **Einstiegspunkt für neue Chats.** Der Agent hält diese Datei bei jeder
 > Änderung aktuell (Stand, Versionen, Probleme, Issues). Wer hier neu einsteigt:
 > erst diese Datei lesen, dann loslegen – der Rest des Repos muss nur bei Bedarf
-> nachgeschaut werden. Stand: 2026-12-23, 21:45 (**Grafische Diff-Ansicht**
-> umgesetzt: zwei Spalten alt/neu, Umschalter „vereint", 1-MiB-Grenze,
-> GUI **0.6.0**, **Issue #6 CLOSED**). Davor: erster echter Lauf
-> (Motor **0.1.0**, `E:\Backup 01`, **Issue #5 CLOSED**, GUI 0.5.0),
-> Änderungen-Screen (#4, GUI 0.4.0), Dark Mode (#9), Quellen-Screen (#3),
-> eigenes Chunk-Format (#2, D5).
+> nachgeschaut werden. Stand: 2026-12-23, 23:35 (**D11-Konzept für mehrere
+> Geräte**: bidirektional mit Original-Knoten, Konfliktkopie statt Überschreiben,
+> wöchentliche Offline-Kopie – Doku, kein Code; **Issue #8 CLOSED**). Davor:
+> **Grafische Diff-Ansicht** (zwei Spalten alt/neu,
+> Umschalter „vereint", 1-MiB-Grenze, GUI **0.6.0**, **Issue #6 CLOSED**),
+> erster echter Lauf (Motor **0.1.0**, `E:\Backup 01`, **Issue #5 CLOSED**,
+> GUI 0.5.0), Änderungen-Screen (#4, GUI 0.4.0), Dark Mode (#9),
+> Quellen-Screen (#3), eigenes Chunk-Format (#2, D5).
 
 ## Versionen (getrennt!)
 
@@ -82,6 +84,31 @@ Mock-Daten).
 
 ## Aktueller Stand
 
+- **Ticket #8, Konzept D11 (23.12., nur Doku – kein Code, kein Versions-Bump,
+  Commit `3ec5e99`, **Issue #8 CLOSED**):**
+  mehrere Geräte auf demselben Stand (Doku `docs/architektur.md` → „Mehrere
+  Geräte", ADR **D11 entschieden** in `docs/entscheidungen.md`).
+  * **Modell:** bidirektional mit **Original-Knoten**. SOUNDSTATION / `E:\Backup 01`
+    ist das Original, jedes Gerät darf seine Dateien bearbeiten. Abgleich **nur
+    auf Auslösung** (D3) per SSH/SFTP (D6).
+  * **Verfahren:** Drei-Wege-Vergleich je Pfad – `base` (Manifest des letzten
+    gemeinsamen Snapshot, über `parent`) · `lokal` (Scan, `diff`-Verfahren,
+    schreibt nichts) · `original` (Hub-Stand) – entschieden über die vorhandenen
+    Hashes (`h`, Block-IDs; `docs/format.md` § 10/§ 11). Jedes Gerät sichert
+    unter eigenem `tag`, Schreiben nur **nacheinander** (Sperrdatei, § 16).
+  * **Konfliktregel „nichts überschreiben":** Original-Stand bleibt, Geräte-Fassung
+    daneben als `name (Konflikt <gerät> <JJJJ-MM-TT HHMM>).<endung>` im selben
+    Ordner → beide im Repo, in der GUI sichtbar; nichts verschwindet automatisch.
+    Löschung gegen Änderung = ebenfalls Konflikt, Löschung wird nicht vollzogen.
+  * **Offline-Kopie:** **wöchentlich** externe Platte an SOUNDSTATION, Dateikopie
+    des Repos (`repo.json`, `packs/`, `index/`, `snapshots/`, `manifests/`,
+    `logs/`) + `verify` als Gegenprobe; Anzahl der Generationen → **D9 offen**.
+  * **Grenzen (im Konzept benannt):** kein Text-Merge · ein Schreiber gleichzeitig ·
+    1,9/2,9 MB/s → 120 GB ≈ 11–17 h je Richtung, ohne Delta-Push (#10) immer das
+    ganze Repo · kein selektives Block-Holen · FAT32-`mtime` unzuverlässig, Hashes
+    entscheiden · **Mobilgeräte offen (Frage 4 des Tickets)** · `enc: none`.
+  * **Code fehlt:** Drei-Wege-Vergleich, Konfliktkopie, Geräte-Zustand „letzter
+    gemeinsamer Snapshot" → eigenes Ticket, **noch nicht angelegt**.
 - **Ticket #6, grafische Diff-Ansicht (23.12., GUI 0.6.0, Commit `d8fbc80`,
   Doku `3254a21`, Issue #6 CLOSED):**
   der Klick-Vergleich aus #4 zeigt jetzt **zwei Spalten** – links alt, rechts
@@ -267,11 +294,11 @@ Mock-Daten).
   verifiziert: „Bereit", aktiviert, **nur interaktiv**, `hansp` an der Konsole
   angemeldet, Standby aus → **Repo-Init erst danach**, sonst löscht das
   Format das Repo.
-- Offen (Nummern = Fragen in `docs/entscheidungen.md`): **D6** – wie die Daten
-  zum Ziel kommen **und wo der Motor läuft** (Transport); D7 (Umfang der
-  Quellen), D9 (Retention), D10 (was nicht gesichert wird), D11 (mehrere Geräte,
-  #8). Entschieden: **D4** (Flutter, kein Web), **D5** (eigenes Chunk-Format),
-  D1–D3, D8.
+- Offen (Nummern = Fragen in `docs/entscheidungen.md`): **D7** (Umfang der
+  Quellen), **D9** (Retention), **D10** (was nicht gesichert wird) sowie
+  **Frage 4 aus #8** (Mobilgeräte – holen oder auch schreiben?). Entschieden:
+  **D4** (Flutter, kein Web), **D5** (eigenes Chunk-Format), **D6** (SSH/SFTP),
+  **D11** (mehrere Geräte, bidirektional + Konfliktkopie, #8), D1–D3, D8.
 
 ## Abnahme nach `docs/format.md` § 17 (Stand 23.12.2026, Motor 0.1.0)
 
@@ -397,12 +424,14 @@ SOUNDSTATION ablegen (Rückbaubefehl dokumentieren), dort `verify` und `pull`
 + `restore` auf Windows laufen lassen; (b) **#11** – echte Repo-Daten in die
 GUI, damit die Diff-Ansicht aus #6 auf echten Manifesten läuft; (c)
 **WLAN-Durchsatz** (5 GHz/Kabel) vor dem ersten großen Lauf; (d)
-Manifest-Dedupe (§ 10 Punkt 3) und Delta-Push.
+Manifest-Dedupe (§ 10 Punkt 3) und Delta-Push; (e) **Sync-Code nach D11**
+(Drei-Wege-Vergleich + Konfliktkopie, eigenes Ticket).
 
 ## Backlog (GitHub Issues)
 
-**Stand 23.12. 21:45: vierzehn Issues – #1, #2, #3, #4, #5, #6 und #9
-CLOSED; #7, #8 und #10–#14 offen.** #6 läuft bis #11 auf Mock-Daten.
+**Stand 23.12. 23:35: vierzehn Issues – #1, #2, #3, #4, #5, #6, #8 und #9
+CLOSED; #7 und #10–#14 offen.** #8: Konzept liegt vor (D11 entschieden), Code
+für den Abgleich fehlt (eigenes Ticket). #6 läuft bis #11 auf Mock-Daten.
 Neu angelegt am 23.12.: **#10** Durchsatz/Delta-Push, **#11** GUI auf echten
 Repo-Daten, **#12** Restore vom Ziel beweisen, **#13** Manifest als Block,
 **#14** Konzept 3D-Objekte vergleichen.
@@ -416,10 +445,11 @@ Repo-Daten, **#12** Restore vom Ziel beweisen, **#13** Manifest als Block,
 | **5** | Erstes echtes Backup auf `E:` (Repo anlegen + Snapshot) | Code/System | **fertig 23.12.** (Motor 0.1.0, GUI 0.5.0, Commit `1866e62`, CLOSED) – Folgearbeit in #11/#12/#13 |
 | **7** | Harddisk `E:` nach dem Vollformat prüfen und freigeben | Hardware | Nachtlauf 24.12. 00:00 |
 | **6** | Flutter-App: grafische Diff-Ansicht (GitHub-Stil) | Code, Prio 2 | #4 – **fertig 23.12.** (GUI 0.6.0: zwei Spalten, Umschalter, 1-MiB-Grenze, CLOSED); echte Manifeste mit #11 |
-| **8** | Konzept: mehrere Geräte auf denselben Stand (D11) | Konzept | nach #2 |
+| **8** | Konzept: mehrere Geräte auf denselben Stand (D11) | Konzept | nach #2 – **fertig 23.12.** (D11 entschieden: bidirektional + Konfliktkopie, `docs/architektur.md`, **CLOSED**) |
 | **9** | GUI: Dark Mode (Standard dunkel, umschaltbar auf hell) | Code | nach #1/#3 – **fertig 23.12.** (GUI 0.3.0, Commit `fee458f`, CLOSED) |
 
-**Sofort startbar (ohne Hardware):** #8, Manifest-Dedupe, Delta-Push.
+**Sofort startbar (ohne Hardware):** Sync-Code nach D11, Manifest-Dedupe (#13),
+Delta-Push (#10).
 **Erst nach 24.12. 00:00:** #7; danach Wiederaufbau von `E:\Backup 01`.
 
 **Noch kein Issue (bewusst klein, gehört in den Harddisk-Chat):**
