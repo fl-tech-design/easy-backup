@@ -452,6 +452,24 @@ Mock-Daten).
   verifiziert: „Bereit", aktiviert, **nur interaktiv**, `hansp` an der Konsole
   angemeldet, Standby aus → **Repo-Init erst danach**, sonst löscht das
   Format das Repo.
+- **Nachtrag 24.12. 00:1x – erster Task-Lauf brachte nichts, manuell gestartet:**
+  Der Task startete um 00:00 (Status „Wird ausgeführt", Ergebnis `267009` =
+  läuft), aber **`E:` schrieb 0 B/s / 0 % DiskTime** (zweimal im Abstand von
+  20 s gemessen) und es gab **keinen `format`-Prozess** → `format` ist sofort
+  abgebrochen, das Batch blieb bei `pause` stehen.
+  * **Falle im Skript:** Die letzte Zeile ist `pause` → der **Task-Ergebnis-Code
+    ist immer 0**, egal ob `format` geklappt hat. „Ergebnis 0" ist damit **kein
+    Erfolgsnachweis**; das Skript selbst sagt richtig „Ergebniscode siehe oben".
+  * **System-Ereignisprotokoll enthält dazu nichts** (`format` schreibt nur auf
+    die Konsole); dort stehen nur alte Fehler von 14:40–14:42 (`VBoxNetLwf`,
+    Service Control Manager).
+  * **Jetzt manuell gestartet (durch den Nutzer, ohne Schnellformat):**
+    gemessen **137 MB/s, 90 % DiskTime** auf `E:`, `fsutil fsinfo volumeinfo E:`
+    meldet **„Zugriff verweigert"** – das Volume ist exklusiv gesperrt, also
+    läuft die Formatierung. Rechnung: 2 TB ÷ 137 MB/s ≈ **4 h** (Skript sagt
+    3–8 h). **Nicht abbrechen**, Rechner nicht schlafen legen.
+  * Solange formatiert wird, ist `E:` für Repo/Zugriffe gesperrt – kein Backup,
+    kein `repo.json` dort. Danach **#7** (prüfen/freigeben), dann Repo neu.
 - Offen (Nummern = Fragen in `docs/entscheidungen.md`): **D7** (Umfang der
   Quellen), **D9** (Retention), **D10** (was nicht gesichert wird) sowie
   **Frage 4 aus #8** (Mobilgeräte – holen oder auch schreiben?). Entschieden:
@@ -501,6 +519,11 @@ Ziel), #13 (Manifest als Block), #14 (3D-Konzept), #10 (Durchsatz/Delta-Push).
    dauerhaft 0 B/s (Prozess-I/O-Zähler konstant, `DiskWriteBytesPerSec = 0`,
    keine neuen Disk-Events). Abgebrochen, Neustart, **Quickformat erfolgreich**.
    Ursache ungeklärt: Platte, SATA-Pfad oder Windows-I/O.
+   **Nachtrag 24.12.:** Der geplante Task (`format-e.bat`, `J| format E:
+   /fs:ntfs /v:BUDISC /p:1 /x`) hat um 00:00 **nicht** formatiert (0 B/s, kein
+   `format`-Prozess, Fenster blieb bei `pause`); Task-Ergebnis 0 ist wegen
+   `pause` wertlos. Der Nutzer hat die Formatierung **manuell ohne
+   Schnellformat** gestartet – läuft mit **137 MB/s / 90 % DiskTime** (≈ 4 h).
 2. **Seagate ST4000DM000:** 6107 UDMA-CRC (kumuliert, seit der Hardware-Prüfung
    konstant), Rohwert Attribut 1 steigt bei Zugriffen. Strom wurde auf den
    zweiten Netzteil-Kanal umgelegt, Stecker kontrolliert. Beobachten.
