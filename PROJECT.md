@@ -92,6 +92,14 @@ Mock-Daten).
 
 ## Aktueller Stand
 
+- **Vorgemerkt, noch kein Code – Ticket #17 „Vorschau vor dem Sichern"
+  (GitHub-Stil, Wunsch 24.12.):** Vor dem Lauf zeigt die App die Änderungen
+  (neu/geändert/gelöscht), man hakt Dateien an (oder alle) und bestätigt mit
+  grünem Haken – nur Angehaktes landet im Repo; Abbrechen lässt alles
+  unberührt. Motor-Voraussetzung: `backup --include <pfad>` (heute gibt es nur
+  `--exclude`); die Kandidatenliste liefert `diff` schon heute, ohne zu
+  schreiben. Sinnvoll erst, wenn ein Grundbackup auf dem frisch formatierten
+  `E:` steht (#7).
 - **Ticket #15 „Datei-Vergleich auf echten Daten" (23.12., Motor 0.3.0 → 0.4.0,
   GUI 0.7.0 → 0.8.0, **Issue #15 CLOSED** – Text am Gerät abgenommen):** Der
   Klick auf eine Zeile zeigt jetzt den **echten** Vergleich aus dem Repo
@@ -586,8 +594,8 @@ Manifest-Dedupe (§ 10 Punkt 3) – Delta-Push ist erledigt (#10 Schritt 3);
 
 ## Backlog (GitHub Issues)
 
-**Stand 24.12. 00:00: sechzehn Issues – #1, #2, #3, #4, #5, #6, #8, #9 und #15
-CLOSED; #7, #10–#14 und #16 offen.** **#11:** Schritte 1–3 am 23.12. umgesetzt
+**Stand 24.12. 00:00: siebzehn Issues – #1, #2, #3, #4, #5, #6, #8, #9 und #15
+CLOSED; #7, #10–#14, #16 und #17 offen.** **#11:** Schritte 1–3 am 23.12. umgesetzt
 (Motor 0.3.0 `catalog`, GUI 0.7.0, echte Repo-Daten) – offen war Schritt 4
 (Klick-Vergleich), jetzt **#15**. **#15:** am 23.12. umgesetzt (Motor 0.4.0
 `diff-file`, GUI 0.8.0) – offen nur die Abnahme am Gerät.
