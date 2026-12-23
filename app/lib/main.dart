@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'data/diff_file_source.dart';
+import 'data/diff_source.dart';
 import 'data/folder_picker.dart';
 import 'data/job_source.dart';
 import 'data/selection_store.dart';
@@ -8,6 +10,7 @@ import 'data/source_source.dart';
 import 'data/source_store.dart';
 import 'data/target_source.dart';
 import 'models/app_theme.dart';
+import 'ui/change_screen.dart';
 import 'ui/source_screen.dart';
 import 'ui/target_screen.dart';
 
@@ -15,7 +18,7 @@ import 'ui/target_screen.dart';
 ///
 /// Getrennte Versionierung: Der Agent hat eine eigene Nummer
 /// (`agent/VERSION`, noch nicht angelegt) – nie dieselbe Nummer für beides.
-const String appVersion = '0.3.0';
+const String appVersion = '0.4.0';
 
 /// Erscheinungsbild beim ersten Start, solange nichts gespeichert ist.
 const AppThemeMode defaultThemeMode = AppThemeMode.dark;
@@ -92,9 +95,10 @@ class _EasyBackupAppState extends State<EasyBackupApp> {
   }
 }
 
-/// Rahmen mit Navigationsschiene: „Ziele" (Ticket #1) und „Quellen" (#3).
+/// Rahmen mit Navigationsschiene: „Ziele" (Ticket #1), „Quellen" (#3) und
+/// „Änderungen" (#4).
 ///
-/// Beide Screens bleiben geladen ([IndexedStack]), damit ein Wechsel die
+/// Alle Screens bleiben geladen ([IndexedStack]), damit ein Wechsel die
 /// Liste nicht neu einliest und die Auswahl erhalten bleibt.
 class HomeShell extends StatefulWidget {
   const HomeShell({
@@ -135,6 +139,10 @@ class _HomeShellState extends State<HomeShell> {
                 icon: Icon(Icons.folder_open),
                 label: Text('Quellen'),
               ),
+              NavigationRailDestination(
+                icon: Icon(Icons.difference_outlined),
+                label: Text('Änderungen'),
+              ),
             ],
             trailing: Expanded(
               child: Align(
@@ -173,6 +181,11 @@ class _HomeShellState extends State<HomeShell> {
                   targetSource: TargetRepository(),
                   sourceSink: SourceStore(),
                   folderPicker: const FileSelectorFolderPicker(),
+                ),
+                ChangeScreen(
+                  diffSource: DiffRepository(),
+                  diffFileSource: DiffFileRepository(),
+                  sourceSource: SourceRepository(),
                 ),
               ],
             ),

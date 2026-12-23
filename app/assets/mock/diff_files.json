@@ -1,0 +1,113 @@
+[
+  {
+    "path": "archiv/a.txt",
+    "mode": "text",
+    "from_snapshot_id": "9f8e7d6c",
+    "to_snapshot_id": "a1b2c3d4",
+    "context": 5,
+    "old": { "size_bytes": 812, "modified_at": "2026-12-20T09:14:02Z" },
+    "new": { "size_bytes": 918, "modified_at": "2026-12-23T21:05:44Z" },
+    "lines": [
+      { "op": " ", "old_line": 1, "new_line": 1, "text": "Archiv – Übersicht" },
+      { "op": " ", "old_line": 2, "new_line": 2, "text": "================" },
+      { "op": " ", "old_line": 3, "new_line": 3, "text": "" },
+      { "op": " ", "old_line": 4, "new_line": 4, "text": "Stand: 20.12.2026" },
+      { "op": "-", "old_line": 5, "new_line": null, "text": "Bearbeiter: hansp" },
+      { "op": "+", "old_line": null, "new_line": 5, "text": "Bearbeiter: hansp, tohan" },
+      { "op": " ", "old_line": 6, "new_line": 6, "text": "Dateien:" },
+      { "op": " ", "old_line": 7, "new_line": 7, "text": "  archiv/a.txt" },
+      { "op": " ", "old_line": 8, "new_line": 8, "text": "  alt/weg.doc" },
+      { "op": " ", "old_line": 9, "new_line": 9, "text": "Ende" }
+    ],
+    "truncated": false
+  },
+  {
+    "path": "2026/notizen.txt",
+    "mode": "text",
+    "from_snapshot_id": "9f8e7d6c",
+    "to_snapshot_id": "a1b2c3d4",
+    "context": 5,
+    "old": null,
+    "new": { "size_bytes": 2048, "modified_at": "2026-12-23T21:05:44Z" },
+    "lines": [
+      { "op": "+", "old_line": null, "new_line": 1, "text": "Notizen 2026" },
+      { "op": "+", "old_line": null, "new_line": 2, "text": "" },
+      { "op": "+", "old_line": null, "new_line": 3, "text": "- E: nach dem Vollformat prüfen" },
+      { "op": "+", "old_line": null, "new_line": 4, "text": "- Motor: eigenes Chunk-Format" }
+    ],
+    "truncated": false
+  },
+  {
+    "path": "alt/notiz.txt",
+    "mode": "text",
+    "from_snapshot_id": "9f8e7d6c",
+    "to_snapshot_id": "a1b2c3d4",
+    "context": 5,
+    "old": { "size_bytes": 340, "modified_at": "2025-09-30T12:00:00Z" },
+    "new": null,
+    "lines": [
+      { "op": "-", "old_line": 1, "new_line": null, "text": "alte Notiz" },
+      { "op": "-", "old_line": 2, "new_line": null, "text": "wird nicht mehr gebraucht" },
+      { "op": "-", "old_line": 3, "new_line": null, "text": "" }
+    ],
+    "truncated": false
+  },
+  {
+    "path": "2026/neu.pdf",
+    "mode": "binary",
+    "from_snapshot_id": "9f8e7d6c",
+    "to_snapshot_id": "a1b2c3d4",
+    "context": 5,
+    "old": null,
+    "new": { "size_bytes": 40122, "modified_at": "2026-12-23T21:05:44Z" },
+    "lines": [],
+    "truncated": false
+  },
+  {
+    "path": "config/einstellungen.json",
+    "mode": "text",
+    "from_snapshot_id": "9f8e7d6c",
+    "to_snapshot_id": "a1b2c3d4",
+    "context": 5,
+    "old": { "size_bytes": 512, "modified_at": "2026-12-10T08:00:00Z" },
+    "new": { "size_bytes": 530, "modified_at": "2026-12-23T20:59:31Z" },
+    "lines": [
+      { "op": " ", "old_line": 1, "new_line": 1, "text": "{" },
+      { "op": " ", "old_line": 2, "new_line": 2, "text": "  \"theme\": \"dark\"," },
+      { "op": "-", "old_line": 3, "new_line": null, "text": "  \"autostart\": true," },
+      { "op": "+", "old_line": null, "new_line": 3, "text": "  \"autostart\": false," },
+      { "op": " ", "old_line": 4, "new_line": 4, "text": "  \"language\": \"de\"" },
+      { "op": " ", "old_line": 5, "new_line": 5, "text": "}" }
+    ],
+    "truncated": false
+  },
+  {
+    "path": "projekte/plan.md",
+    "mode": "text",
+    "from_snapshot_id": "b7c8d9e0",
+    "to_snapshot_id": "c1d2e3f4",
+    "context": 5,
+    "old": { "size_bytes": 3200, "modified_at": "2026-12-19T14:20:00Z" },
+    "new": { "size_bytes": 3510, "modified_at": "2026-12-24T02:45:52Z" },
+    "lines": [
+      { "op": " ", "old_line": 12, "new_line": 12, "text": "## Etappe 1 – Motor" },
+      { "op": "-", "old_line": 13, "new_line": null, "text": "- [ ] Chunk-Format bauen" },
+      { "op": "+", "old_line": null, "new_line": 13, "text": "- [x] Chunk-Format bauen" },
+      { "op": " ", "old_line": 14, "new_line": 14, "text": "- [ ] Index schreiben" },
+      { "op": "+", "old_line": null, "new_line": 15, "text": "- [ ] Snapshot anlegen" },
+      { "op": " ", "old_line": 15, "new_line": 16, "text": "" }
+    ],
+    "truncated": false
+  },
+  {
+    "path": "modelle/gewichte.bin",
+    "mode": "binary",
+    "from_snapshot_id": "b7c8d9e0",
+    "to_snapshot_id": "c1d2e3f4",
+    "context": 5,
+    "old": null,
+    "new": { "size_bytes": 1048576, "modified_at": "2026-12-24T02:45:52Z" },
+    "lines": [],
+    "truncated": false
+  }
+]

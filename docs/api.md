@@ -201,9 +201,15 @@ diesen Inhalt, damit App und Agent dieselbe Registry sehen.
   "to_snapshot_id": "a1b2c3d4",
   "counts": { "new": 1203, "changed": 87, "deleted": 12 },
   "entries": [
-    { "change": "new",     "path": "2026/neu.pdf",   "size_bytes": 40122 },
-    { "change": "changed", "path": "archiv/a.txt",   "size_bytes": 918 },
-    { "change": "deleted", "path": "alt/weg.doc",    "size_bytes": null }
+    { "change": "new",     "path": "2026/neu.pdf",   "is_text": false,
+      "old_size_bytes": null,  "new_size_bytes": 40122,
+      "old_modified_at": null, "new_modified_at": "2026-12-23T21:05:44Z" },
+    { "change": "changed", "path": "archiv/a.txt",   "is_text": true,
+      "old_size_bytes": 812,   "new_size_bytes": 918,
+      "old_modified_at": "2026-12-20T09:14:02Z", "new_modified_at": "2026-12-23T21:05:44Z" },
+    { "change": "deleted", "path": "alt/weg.doc",    "is_text": false,
+      "old_size_bytes": 22016, "new_size_bytes": null,
+      "old_modified_at": "2025-08-11T07:00:00Z", "new_modified_at": null }
   ],
   "truncated": false
 }
@@ -211,6 +217,58 @@ diesen Inhalt, damit App und Agent dieselbe Registry sehen.
 
 `truncated: true` heißt: `entries` ist gekürzt (`counts` bleibt vollständig).
 Pfade sind **relativ zur Quelle**, immer mit `/` als Trenner.
+
+Je Eintrag – **alt und neu getrennt** (Ticket #4):
+
+| Feld | Typ | Bedeutung |
+|---|---|---|
+| `change` | enum | `new` · `changed` · `deleted` |
+| `path` | string | Pfad relativ zur Quelle |
+| `is_text` | bool \| null | `true` = Textdatei (Vorschau möglich) · `null` = unbekannt (wie Binärdatei behandelt) |
+| `old_size_bytes` / `old_modified_at` | int \| null / string \| null | Stand **vor** der Änderung; `null` bei `new` |
+| `new_size_bytes` / `new_modified_at` | int \| null / string \| null | Stand **nach** der Änderung; `null` bei `deleted` |
+
+### Datei-Vergleich (nur auf Klick, `GET /snapshots/{id}/diff/file`)
+
+Der Vergleich einer einzelnen Datei wird **niemals vorab** für die ganze Liste
+erzeugt – er entsteht erst, wenn der Nutzer eine Zeile anklickt. `lines`
+enthält nur die Ausschnitte (Hunks) mit Kontext, kein vollständiges Abbild der
+Datei.
+
+```json
+{
+  "path": "archiv/a.txt",
+  "mode": "text",
+  "from_snapshot_id": "9f8e7d6c",
+  "to_snapshot_id": "a1b2c3d4",
+  "context": 5,
+  "old": { "size_bytes": 812, "modified_at": "2026-12-20T09:14:02Z" },
+  "new": { "size_bytes": 918, "modified_at": "2026-12-23T21:05:44Z" },
+  "lines": [
+    { "op": " ", "old_line": 4, "new_line": 4, "text": "Stand: 20.12.2026" },
+    { "op": "-", "old_line": 5, "new_line": null, "text": "Bearbeiter: hansp" },
+    { "op": "+", "old_line": null, "new_line": 5, "text": "Bearbeiter: hansp, tohan" },
+    { "op": " ", "old_line": 6, "new_line": 6, "text": "Dateien:" }
+  ],
+  "truncated": false
+}
+```
+
+| Feld | Typ | Bedeutung |
+|---|---|---|
+| `mode` | enum | `text` = Zeilenvergleich · `binary` = kein Textvergleich (`lines` ist dann `[]`) |
+| `context` | int | Zeilen Kontext **vor und nach** jeder Änderung (Vorgabe **5**) |
+| `old` / `new` | object \| null | wie im Diff-Eintrag; `null` bei `new` bzw. `deleted` |
+| `lines` | Liste | `op`: `" "` = unverändert (Kontext), `"-"` = nur alt, `"+"` = nur neu |
+| `old_line` / `new_line` | int \| null | Zeilennummer im jeweiligen Stand; `null`, wo die Zeile nicht vorkommt |
+| `truncated` | bool | `true` = auf **200 Zeilen** gekürzt |
+
+- Bei `mode = binary` (Bild, Video, PDF, Archiv …) gibt es **keinen**
+  Zeilenvergleich – die App zeigt Größe und Datum alt → neu.
+- Grenzen: Vorgabe `context=5`, höchstens **200 Zeilen** Antwort; `truncated:
+  true`, sobald gekürzt wurde. Beides ist Vertrag, nicht Vorschlag.
+- Grafik-Diff (nebeneinander, Farben) ist **nicht** Teil dieses Vertrags –
+  das ist Ticket #6.
 
 ## Endpunkte
 
@@ -230,7 +288,8 @@ vorgesehen, nicht Teil dieses Tickets.
 | GET | `/jobs/{id}` | Fortschritt/Ergebnis | **MVP** |
 | GET | `/jobs` | Historie (Filter `source_id`, `mode`) | **MVP** |
 | GET | `/snapshots` | Snapshots (Filter `source_id`) | **MVP** |
-| GET | `/snapshots/{id}/diff` | Änderungen (`?against=<id>`) | später |
+| GET | `/snapshots/{id}/diff` | Änderungen (`?against=<id>`) | **MVP** (#4) |
+| GET | `/snapshots/{id}/diff/file` | Vergleich einer Datei (`?path=…&against=…&context=5`) – nur auf Klick | **MVP** (#4) |
 | POST | `/restore` | Punkte zurückholen | später (M5) |
 
 ### GET `/health`
@@ -312,6 +371,7 @@ Jede Fehlerantwort hat diese Form (kein Freitext, kein HTML):
 | 404 | `SOURCE_NOT_FOUND` | Quelle gibt es nicht → Liste neu laden |
 | 404 | `TARGET_NOT_FOUND` | Ziel gibt es nicht → Liste neu laden |
 | 404 | `JOB_NOT_FOUND` | Job-ID unbekannt |
+| 404 | `PATH_NOT_FOUND` | Pfad gibt es in einem der beiden Stände nicht (Datei-Vergleich) |
 | 409 | `JOB_BUSY` | für diese Quelle läuft schon ein Job |
 | 409 | `REPO_NOT_INITIALIZED` | Ziel hat kein Repository |
 | 409 | `TARGET_READONLY` | Ziel nicht beschreibbar |
@@ -336,6 +396,8 @@ Die App bringt vier Dateien mit, Aufbau **identisch** zu den Live-Antworten:
 | `app/assets/mock/targets.json` | `GET /targets` (Liste) |
 | `app/assets/mock/sources.json` | `GET /sources` (Liste) |
 | `app/assets/mock/jobs.json` | `GET /jobs` + `GET /sources/{id}/status` |
+| `app/assets/mock/diffs.json` | `GET /snapshots/{id}/diff` je Quelle (Liste) |
+| `app/assets/mock/diff_files.json` | `GET /snapshots/{id}/diff/file` (Liste, Suche über `path`) |
 
 Mindestinhalt, damit der Screen etwas zu zeigen hat:
 - **2 Ziele**: `budisc` (`NTFS`, `uninitialized`, `encrypted: null`) und

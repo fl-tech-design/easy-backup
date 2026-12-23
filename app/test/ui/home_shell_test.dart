@@ -34,7 +34,24 @@ void main() {
     expect(find.text('Backup-Ziel wählen'), findsOneWidget);
   });
 
+  testWidgets('Navigationsschiene führt zu den Änderungen', (tester) async {
+    tester.view.physicalSize = const Size(1400, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const EasyBackupApp());
+    await tester.pump();
+
+    await tester.tap(find.text('Änderungen'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Änderungen je Quelle'), findsOneWidget);
+    expect(find.text('Backup-Ziel wählen'), findsNothing);
+  });
+
   test('GUI-Version passt zu pubspec.yaml', () {
-    expect(appVersion, '0.3.0');
+    expect(appVersion, '0.4.0');
   });
 }
