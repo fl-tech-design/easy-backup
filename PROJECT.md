@@ -80,7 +80,8 @@ Mock-Daten).
 
 ## Aktueller Stand
 
-- **Ticket #5, Etappe 1 (23.12., Motor 0.1.0, GUI 0.5.0): erster echter Lauf.**
+- **Ticket #5, Etappe 1 (23.12., Motor 0.1.0, GUI 0.5.0, Commit `1866e62`):
+  erster echter Lauf.**
   * `agent/` nach `docs/format.md` v1, **nur Standardbibliothek**, 3.9+3.12-tauglich:
     `main.py` (CLI + `VERSION = "0.1.0"`, Exit-Codes 0/1/2/3, `--json` für die GUI),
     `eb_repo.py` (repo.json, Sperre, Packs mit `<IB`-Record + `fsync`, SQLite-Index
