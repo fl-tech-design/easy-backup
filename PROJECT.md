@@ -3,10 +3,10 @@
 > **Einstiegspunkt für neue Chats.** Der Agent hält diese Datei bei jeder
 > Änderung aktuell (Stand, Versionen, Probleme, Issues). Wer hier neu einsteigt:
 > erst diese Datei lesen, dann loslegen – der Rest des Repos muss nur bei Bedarf
-> nachgeschaut werden. Stand: 2026-12-23, 19:20 (Ticket #3 abgeschlossen:
-> **Quellen-Screen** mit Ziel-Zuordnung und Status-Karte, GUI **0.2.0**,
-> Issue #3 CLOSED, Commit `e33e283`). Davor: Ticket #2 – **eigenes
-> Chunk-Format**, Spezifikation `docs/format.md` v1, Issue #2 CLOSED.
+> nachgeschaut werden. Stand: 2026-12-23, 19:45 (**Dark Mode**: Standard dunkel,
+> umschaltbar auf hell, GUI **0.3.0**, Issue #9 noch offen). Davor: Ticket #3 –
+> Quellen-Screen mit Ziel-Zuordnung + Status (Issue #3 CLOSED,
+> Commit `e33e283`); Ticket #2 – eigenes Chunk-Format (`docs/format.md` v1).
 
 ## Versionen (getrennt!)
 
@@ -14,7 +14,7 @@
 |---|---|---|
 | **Agent** (Backend/CLI) | **0.1.0 geplant** (noch nicht angelegt) | `agent/VERSION` + Konstante in `agent/main.py` |
 | **Repo-Format** | **1** | `format_version` in `repo.json` – Spezifikation `docs/format.md` |
-| **GUI** (Flutter) | **0.2.0** | `app/pubspec.yaml` + `appVersion` in `app/lib/main.dart` |
+| **GUI** (Flutter) | **0.3.0** | `app/pubspec.yaml` + `appVersion` in `app/lib/main.dart` |
 
 Regel: **Jede Änderung an einer Komponente = eigener Versions-Bump**, nie
 dieselbe Nummer für Agent und GUI. Bump wird vor dem Build per Button bestätigt.
@@ -110,6 +110,18 @@ Mock-Daten).
 - **Auswahl-Ablage (eigene JSON-Datei, keine DB, kein `shared_preferences`):**
   Linux `~/.config/easy_backup/selection.json`, Windows
   `%APPDATA%\easy_backup\selection.json`, Inhalt `{"target_id":…,"saved_at":…}`.
+  Im selben Ordner liegen `sources.json` (Quellen + Zuordnung, #3) und
+  `settings.json` (Erscheinungsbild, #9).
+- **Dark Mode (23.12., GUI 0.3.0, Issue #9):** Die App startet **dunkel**
+  (`darkTheme` + `themeMode`, bewusst **kein** `system`-Modus). Umschalter
+  unten in der Navigationsschiene (Mond/Sonne, Tooltip „Hell umschalten" /
+  „Dunkel umschalten"); die Wahl liegt in `settings.json`
+  (`SettingsStore`, Bauart wie `selection.json`, kaputte Datei → Standard
+  dunkel, kein Absturz). Feste Farben sind dark-fähig gemacht:
+  `lib/util/status_colors.dart` (`warningColor`/`okColor` wählen je
+  Helligkeit `amber.shade400`/`green.shade400` statt `…900`/`…700`).
+  Prüfstand: `flutter analyze` 0 Issues · `flutter test` **110 grün** ·
+  Linux-Debug-Build erfolgreich und gestartet.
 - **Ticket #3 fertig und abgeschlossen (23.12., GUI 0.2.0, Issue #3 CLOSED,
   Commit `e33e283`):** Screen „Quellen" mit Anlegen, Ziel-Zuordnung und
   Status-Karte.
@@ -195,7 +207,8 @@ Mock-Daten).
 
 ## Backlog (GitHub Issues)
 
-**Stand 23.12. 19:20: acht Issues – #1, #2 und #3 CLOSED, fünf offen.**
+**Stand 23.12. 19:45: neun Issues – #1, #2 und #3 CLOSED; fünf offen
+(#4–#8); #9 (Dark Mode) im Code fertig, noch offen.**
 
 | # | Titel | Art | Abhängigkeit |
 |---|---|---|---|
@@ -207,6 +220,7 @@ Mock-Daten).
 | **7** | Harddisk `E:` nach dem Vollformat prüfen und freigeben | Hardware | Nachtlauf 24.12. 00:00 |
 | **6** | Flutter-App: grafische Diff-Ansicht (GitHub-Stil) | Code, Prio 2 | #4 |
 | **8** | Konzept: mehrere Geräte auf denselben Stand (D11) | Konzept | nach #2 |
+| **9** | GUI: Dark Mode (Standard dunkel, umschaltbar auf hell) | Code | nach #1/#3 – **im Code fertig 23.12.** (GUI 0.3.0), Issue noch offen |
 
 **Sofort startbar (ohne Hardware):** Etappe 1 des Motors (`agent/`, nach
 `docs/format.md`), #4, #6, #8.

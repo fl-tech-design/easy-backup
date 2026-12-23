@@ -4,6 +4,7 @@ import '../data/selection_store.dart';
 import '../data/target_source.dart';
 import '../models/target.dart';
 import '../util/format.dart';
+import '../util/status_colors.dart';
 
 /// Start-Screen: „Backup-Ziel wählen" (Ticket #1, Mock-Daten).
 ///
@@ -255,11 +256,11 @@ class _StatusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final color = switch (status) {
-      TargetStatus.ok => Colors.green.shade700,
+      TargetStatus.ok => okColor(theme),
       TargetStatus.full => theme.colorScheme.error,
-      TargetStatus.readonly => Colors.amber.shade900,
+      TargetStatus.readonly => warningColor(theme),
       TargetStatus.missing => theme.colorScheme.outline,
-      TargetStatus.uninitialized => Colors.amber.shade900,
+      TargetStatus.uninitialized => warningColor(theme),
       TargetStatus.error => theme.colorScheme.error,
     };
 

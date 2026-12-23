@@ -10,6 +10,7 @@ import '../models/source.dart';
 import '../models/source_status.dart';
 import '../models/target.dart';
 import '../util/format.dart';
+import '../util/status_colors.dart';
 
 /// Tooltip der Aktionen, die den Motor brauchen (Ticket #3, Schritt 5).
 const String _motorHint = 'Motor noch nicht angebunden';
@@ -277,14 +278,14 @@ class _SourceCard extends StatelessWidget {
                     Icon(
                       Icons.warning_amber,
                       size: 18,
-                      color: Colors.amber.shade900,
+                      color: warningColor(theme),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         'Kein Ziel zugeordnet – sichern erst nach Zuordnung',
                         style: theme.textTheme.bodySmall
-                            ?.copyWith(color: Colors.amber.shade900),
+                            ?.copyWith(color: warningColor(theme)),
                       ),
                     ),
                   ],

@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 import 'data/folder_picker.dart';
 import 'data/job_source.dart';
 import 'data/selection_store.dart';
+import 'data/settings_store.dart';
 import 'data/source_source.dart';
 import 'data/source_store.dart';
 import 'data/target_source.dart';
+import 'models/app_theme.dart';
 import 'ui/source_screen.dart';
 import 'ui/target_screen.dart';
 
@@ -13,14 +15,60 @@ import 'ui/target_screen.dart';
 ///
 /// Getrennte Versionierung: Der Agent hat eine eigene Nummer
 /// (`agent/VERSION`, noch nicht angelegt) – nie dieselbe Nummer für beides.
-const String appVersion = '0.2.0';
+const String appVersion = '0.3.0';
+
+/// Erscheinungsbild beim ersten Start, solange nichts gespeichert ist.
+const AppThemeMode defaultThemeMode = AppThemeMode.dark;
 
 void main() {
   runApp(const EasyBackupApp());
 }
 
-class EasyBackupApp extends StatelessWidget {
-  const EasyBackupApp({super.key});
+/// Wurzel der App: hält das Erscheinungsbild (Standard **dunkel**,
+/// umschaltbar) und merkt die Wahl in `settings.json`.
+class EasyBackupApp extends StatefulWidget {
+  const EasyBackupApp({super.key, this.settings});
+
+  /// Ablage der Einstellungen; ohne Angabe `settings.json` im Config-Ordner.
+  final SettingsSink? settings;
+
+  @override
+  State<EasyBackupApp> createState() => _EasyBackupAppState();
+}
+
+class _EasyBackupAppState extends State<EasyBackupApp> {
+  late final SettingsSink _settings = widget.settings ?? SettingsStore();
+  AppThemeMode _mode = defaultThemeMode;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadTheme();
+  }
+
+  Future<void> _loadTheme() async {
+    try {
+      final stored = await _settings.loadThemeMode();
+      if (!mounted || stored == null) {
+        return;
+      }
+      setState(() => _mode = stored);
+    } catch (error) {
+      // Keine Einstellung lesbar: der Standard (dunkel) bleibt.
+      debugPrint('Erscheinungsbild konnte nicht gelesen werden: $error');
+    }
+  }
+
+  Future<void> _toggleTheme() async {
+    final next = _mode.opposite;
+    setState(() => _mode = next);
+    try {
+      await _settings.saveThemeMode(next);
+    } catch (error) {
+      // Die Anzeige bleibt umgeschaltet, nur die Dauerhaftigkeit fehlt.
+      debugPrint('Erscheinungsbild konnte nicht gespeichert werden: $error');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -29,7 +77,17 @@ class EasyBackupApp extends StatelessWidget {
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
       ),
-      home: const HomeShell(),
+      darkTheme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: Colors.teal,
+          brightness: Brightness.dark,
+        ),
+      ),
+      // Bewusst kein `system`: gewünscht ist dunkel als Standard, nicht das
+      // Schema des Betriebssystems.
+      themeMode:
+          _mode == AppThemeMode.dark ? ThemeMode.dark : ThemeMode.light,
+      home: HomeShell(themeMode: _mode, onToggleTheme: _toggleTheme),
     );
   }
 }
@@ -39,7 +97,17 @@ class EasyBackupApp extends StatelessWidget {
 /// Beide Screens bleiben geladen ([IndexedStack]), damit ein Wechsel die
 /// Liste nicht neu einliest und die Auswahl erhalten bleibt.
 class HomeShell extends StatefulWidget {
-  const HomeShell({super.key});
+  const HomeShell({
+    super.key,
+    required this.themeMode,
+    required this.onToggleTheme,
+  });
+
+  /// Aktuelles Erscheinungsbild (bestimmt Symbol und Tooltip des Umschalters).
+  final AppThemeMode themeMode;
+
+  /// Schaltet zwischen dunkel und hell um.
+  final VoidCallback onToggleTheme;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -68,6 +136,27 @@ class _HomeShellState extends State<HomeShell> {
                 label: Text('Quellen'),
               ),
             ],
+            trailing: Expanded(
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: IconButton(
+                    key: const Key('theme-toggle'),
+                    onPressed: widget.onToggleTheme,
+                    tooltip:
+                        widget.themeMode == AppThemeMode.dark
+                            ? 'Hell umschalten'
+                            : 'Dunkel umschalten',
+                    icon: Icon(
+                      widget.themeMode == AppThemeMode.dark
+                          ? Icons.light_mode
+                          : Icons.dark_mode,
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ),
           const VerticalDivider(width: 1),
           Expanded(
