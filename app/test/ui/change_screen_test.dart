@@ -48,9 +48,19 @@ class _FakeDiffFileSource implements DiffFileSource {
   /// geladen werden.
   final List<String> requested = <String>[];
 
+  /// Welcher Stand und welcher Vorgänger angefragt wurden (Ticket #15).
+  String? lastSnapshotId;
+  String? lastAgainstSnapshotId;
+
   @override
-  Future<DiffFile?> loadFile(String path) async {
+  Future<DiffFile?> loadFile(
+    String path, {
+    String? snapshotId,
+    String? againstSnapshotId,
+  }) async {
     requested.add(path);
+    lastSnapshotId = snapshotId;
+    lastAgainstSnapshotId = againstSnapshotId;
     return files[path];
   }
 }
@@ -237,6 +247,9 @@ void main() {
 
     expect(find.byKey(const Key('change-detail-dialog')), findsOneWidget);
     expect(files.requested, <String>['archiv/a.txt']);
+    // Ticket #15: der Vergleich bekommt beide Stände mit.
+    expect(files.lastSnapshotId, 'a1b2c3d4');
+    expect(files.lastAgainstSnapshotId, '9f8e7d6c');
     // Standard seit Ticket #6: zwei Spalten, links alt, rechts neu.
     expect(find.byKey(const Key('change-detail-split')), findsOneWidget);
     expect(find.byKey(const Key('diff-split-label-old')), findsOneWidget);

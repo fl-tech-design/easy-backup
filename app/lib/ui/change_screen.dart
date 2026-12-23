@@ -145,11 +145,15 @@ class _ChangeScreenState extends State<ChangeScreen> {
   }
 
   Future<void> _openDetail(DiffEntry entry) async {
+    // Der Vergleich braucht beide Stände (Ticket #15); ohne Auswahl nichts.
+    final diff = _currentDiff();
     await showDialog<void>(
       context: context,
       builder: (context) => _FileDiffDialog(
         entry: entry,
         source: widget.diffFileSource,
+        snapshotId: diff.toSnapshotId,
+        againstSnapshotId: diff.fromSnapshotId,
       ),
     );
   }
@@ -420,10 +424,19 @@ String _sideText(int? bytes, DateTime? at) {
 /// Dialog „Datei-Vergleich": lädt den Vergleich **erst beim Öffnen** – für
 /// Textdateien Zeilen alt → neu mit Kontext, sonst nur Größe und Datum.
 class _FileDiffDialog extends StatefulWidget {
-  const _FileDiffDialog({required this.entry, required this.source});
+  const _FileDiffDialog({
+    required this.entry,
+    required this.source,
+    this.snapshotId,
+    this.againstSnapshotId,
+  });
 
   final DiffEntry entry;
   final DiffFileSource source;
+
+  /// Angezeigter Stand und der Stand davor (`docs/api.md`, Ticket #15).
+  final String? snapshotId;
+  final String? againstSnapshotId;
 
   @override
   State<_FileDiffDialog> createState() => _FileDiffDialogState();
@@ -447,7 +460,11 @@ class _FileDiffDialogState extends State<_FileDiffDialog> {
       _error = null;
     });
     try {
-      final file = await widget.source.loadFile(widget.entry.path);
+      final file = await widget.source.loadFile(
+        widget.entry.path,
+        snapshotId: widget.snapshotId,
+        againstSnapshotId: widget.againstSnapshotId,
+      );
       if (!mounted) {
         return;
       }

@@ -52,6 +52,6 @@ void main() {
   });
 
   test('GUI-Version passt zu pubspec.yaml', () {
-    expect(appVersion, '0.7.0');
+    expect(appVersion, '0.8.0');
   });
 }

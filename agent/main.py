@@ -19,12 +19,13 @@ import sys
 
 from eb_catalog import build_catalog
 from eb_engine import DEFAULT_EXCLUDES, backup, diff, rebuild_index, restore, verify
+from eb_filediff import DEFAULT_CONTEXT, MAX_LINES, PathNotFound, diff_file
 from eb_repo import Repo, RepoError, RepoLocked
 from eb_transfer import TransferError, collect_files, pull, push, split_remote
 from eb_util import human_bytes
 
 #: Agent-Version (getrennt von GUI und Format, `docs/format.md` § 18).
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 
 #: Exit-Codes laut Format § 15.
 EXIT_OK = 0
@@ -193,6 +194,40 @@ def cmd_catalog(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def cmd_diff_file(args: argparse.Namespace) -> int:
+    repo = _repo_from(args.repo)
+    try:
+        result = diff_file(
+            repo,
+            args.snapshot,
+            args.path,
+            against=args.against,
+            context=args.context,
+        )
+    except PathNotFound as error:
+        # Eigener Code, damit die GUI „Vergleich nicht verfügbar" zeigen kann
+        # (`docs/api.md`: 404 PATH_NOT_FOUND).
+        _emit(
+            {"ok": False, "code": "PATH_NOT_FOUND", "error": str(error)},
+            args.json,
+            ["NICHT GEFUNDEN: %s" % error],
+        )
+        return EXIT_ERROR
+    finally:
+        repo.close()
+    lines = [
+        "Vergleich %s – %s" % (result["path"], result["mode"]),
+        "Stand : %s → %s"
+        % (result["from_snapshot_id"] or "– (neu)", result["to_snapshot_id"]),
+    ]
+    for line in result["lines"]:
+        lines.append("%s%s" % (line["op"], line["text"]))
+    if result["truncated"]:
+        lines.append("… gekürzt (höchstens %d Zeilen)" % MAX_LINES)
+    _emit({"ok": True, "motor_version": VERSION, "diff_file": result}, args.json, lines)
+    return EXIT_OK
+
+
 def cmd_verify(args: argparse.Namespace) -> int:
     repo = _repo_from(args.repo)
     result = verify(repo, deep=not args.fast)
@@ -307,6 +342,22 @@ def build_parser() -> argparse.ArgumentParser:
     item.add_argument("--source", required=True)
     item.add_argument("--exclude", action="append", default=None)
     item.set_defaults(handler=cmd_diff)
+
+    item = common("diff-file", "Eine Datei zwischen zwei Snapshots vergleichen (für die GUI)")
+    item.add_argument("--snapshot", required=True, help="Stand, der angezeigt wird")
+    item.add_argument("--path", required=True, help="Pfad relativ zur Quelle")
+    item.add_argument(
+        "--against",
+        default=None,
+        help="Stand davor (Vorgabe: parent des Snapshots)",
+    )
+    item.add_argument(
+        "--context",
+        type=int,
+        default=DEFAULT_CONTEXT,
+        help="Kontextzeilen vor/nach jeder Änderung (Vorgabe %d)" % DEFAULT_CONTEXT,
+    )
+    item.set_defaults(handler=cmd_diff_file)
 
     item = common("verify", "Alle Blöcke und Hashes prüfen")
     item.add_argument("--fast", action="store_true", help="ohne Datei-Hashes (nur Blöcke)")

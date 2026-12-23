@@ -12,8 +12,16 @@ import '../models/diff_file.dart';
 abstract interface class DiffFileSource {
   /// Lädt den Vergleich zu [path]. `null` = Pfad gibt es nicht (entspricht
   /// `404 PATH_NOT_FOUND`), die UI zeigt dann „Vergleich nicht verfügbar".
+  ///
+  /// [snapshotId] ist der angezeigte Stand, [againstSnapshotId] der Stand davor
+  /// (Ticket #15). Die Mock-Quelle sucht weiterhin nur über den Pfad; fehlende
+  /// Angaben heißen „nimm den Vorgänger des Snapshots".
   /// Wirft bei kaputten Daten eine [FormatException].
-  Future<DiffFile?> loadFile(String path);
+  Future<DiffFile?> loadFile(
+    String path, {
+    String? snapshotId,
+    String? againstSnapshotId,
+  });
 }
 
 /// Liest die Datei-Vergleiche aus `assets/mock/diff_files.json`.
@@ -33,7 +41,11 @@ class DiffFileRepository implements DiffFileSource {
   final Future<String> Function() _readJson;
 
   @override
-  Future<DiffFile?> loadFile(String path) async {
+  Future<DiffFile?> loadFile(
+    String path, {
+    String? snapshotId,
+    String? againstSnapshotId,
+  }) async {
     final raw = await _readJson();
     return parseFile(raw, path);
   }
