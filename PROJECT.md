@@ -3,15 +3,18 @@
 > **Einstiegspunkt für neue Chats.** Der Agent hält diese Datei bei jeder
 > Änderung aktuell (Stand, Versionen, Probleme, Issues). Wer hier neu einsteigt:
 > erst diese Datei lesen, dann loslegen – der Rest des Repos muss nur bei Bedarf
-> nachgeschaut werden. Stand: 2026-12-23, 23:55 (**Delta-Push im Transport**,
-> Motor **0.2.0**: `push` sendet nur Dateien mit abweichender Größe, `--full`
-> erzwingt alles, Messwert in `logs/jobs.jsonl` – Ticket #10 Schritt 3; Schritt
-> 1/2/4 offen). Davor: **D11-Konzept für mehrere
-> Geräte**: bidirektional mit Original-Knoten, Konfliktkopie statt Überschreiben,
-> wöchentliche Offline-Kopie – Doku, kein Code; **Issue #8 CLOSED**). Weiter
-> davor:
+> nachgeschaut werden. Stand: 2026-12-23, 23:30 (**Ticket #11, Schritte 1–3:**
+> Motor **0.3.0** mit Befehl `catalog` (liest `snapshots/` + `manifests/`, ohne
+> die Quelle anzufassen), GUI **0.7.0** zeigt Status-Karte und Änderungsliste
+> aus echten Repo-Daten statt Mock – Zuordnung über **exakten Quellpfad**;
+> Klick-Vergleich echter Dateiinhalte und Bildvorschau bleiben offen). Davor:
+> **Delta-Push im Transport**, Motor **0.2.0**: `push` sendet nur Dateien mit
+> abweichender Größe, `--full` erzwingt alles, Messwert in `logs/jobs.jsonl` –
+> Ticket #10 Schritt 3; Schritt 1/2/4 offen. Davor: **D11-Konzept für mehrere
+> Geräte** (Doku, kein Code; **Issue #8 CLOSED**).
+
 > **Grafische Diff-Ansicht** (zwei Spalten alt/neu,
-> Umschalter „vereint", 1-MiB-Grenze, GUI **0.6.0**, **Issue #6 CLOSED**),
+> Umschalter „vereint", 1-MiB-Grenze, **Issue #6 CLOSED**, GUI 0.6.0),
 > erster echter Lauf (Motor **0.1.0**, `E:\Backup 01`, **Issue #5 CLOSED**,
 > GUI 0.5.0), Änderungen-Screen (#4, GUI 0.4.0), Dark Mode (#9),
 > Quellen-Screen (#3), eigenes Chunk-Format (#2, D5).
@@ -20,9 +23,9 @@
 
 | Komponente | Version | Ort |
 |---|---|---|
-| **Agent** (Backend/CLI) | **0.2.0** | `agent/VERSION` + Konstante in `agent/main.py` |
+| **Agent** (Backend/CLI) | **0.3.0** | `agent/VERSION` + Konstante in `agent/main.py` |
 | **Repo-Format** | **1** | `format_version` in `repo.json` – Spezifikation `docs/format.md` |
-| **GUI** (Flutter) | **0.6.0** | `app/pubspec.yaml` + `appVersion` in `app/lib/main.dart` |
+| **GUI** (Flutter) | **0.7.0** | `app/pubspec.yaml` + `appVersion` in `app/lib/main.dart` |
 
 Regel: **Jede Änderung an einer Komponente = eigener Versions-Bump**, nie
 dieselbe Nummer für Agent und GUI. Bump wird vor dem Build per Button bestätigt.
@@ -76,7 +79,7 @@ Windows-Dienste. Gesichert wird nur, was ausgelöst wird.
 | Transport | **SSH/SFTP über System-OpenSSH** (D6 entschieden, 23.12.): Engine im Client, Repo lokal aufbauen, dann `sftp`-Push auf `host:/E:/<Zielordner>` |
 | Motor | **eigenes Chunk-Format, umgesetzt in `agent/` 0.2.0** – 1-MiB-Blöcke, SHA-256, Dedupe, `zlib`, Packs, SQLite-Index (D5, `docs/format.md` v1) |
 | Repo | `E:\Backup 01` auf SOUNDSTATION (`format_version: 1`, `enc: none` reserviert) |
-| Katalog | Snapshot/Manifest/Index des Motors → `catalog.json` für die GUI (noch nicht gebaut) |
+| Katalog | **`catalog`-Befehl im Motor 0.3.0** (liest nur `snapshots/` + `manifests/`, schreibt nichts); die GUI ruft ihn als Unterprozess mit `--json` und baut daraus Status-Karte + Änderungsliste |
 | Frontend | **Flutter-Desktop** (Windows + Linux), entschieden als D4 – kein Web |
 
 Details: `docs/architektur.md` · `docs/plan.md` (S0–S6) ·
@@ -87,6 +90,76 @@ Fallstricke) · `docs/optionen.md` (alle geprüften Lösungswege) ·
 Mock-Daten).
 
 ## Aktueller Stand
+
+- **Ticket #11, Schritte 1–3 „GUI auf echten Repo-Daten" (23.12., Motor
+  0.2.0 → 0.3.0, GUI 0.6.0 → 0.7.0, noch kein Commit):** Die Screens lesen
+  nicht mehr die Mock-Dateien, sondern das Repo.
+  * **Motor `agent/eb_catalog.py` (neu):** `build_catalog(repo)` liest
+    `snapshots/*.json` + `manifests/*.json` – **kein Scan der Quelle, kein
+    Hashen, kein Schreiben.** Je Quelle: `last_snapshot` (Zeit, Dateien, Bytes,
+    `new_files`/`changed_files`/`deleted_files`, `blocks_new`, `bytes_new`,
+    `duration_ms`), `changes_since_last`, Änderungsliste Manifest↔Manifest
+    (`new`/`changed`/`deleted`, Größe + Datum alt→neu, `is_text: null`),
+    `truncated` (Grenze **500** Einträge) und `entries_unknown`. Gruppiert wird
+    nach `source` (Absolutpfad), sortiert über `order_key()` (Snapshot-ID mit
+    `-2`-Zusatz zählt als neuer als die Basis).
+  * **`agent/main.py`:** neuer Befehl `catalog --repo … [--json]`
+    (`{"ok":true,"motor_version":"0.3.0","catalog":{…}}`), Textausgabe mit
+    Quelle · letzter Snapshot · Änderung · erster 20 Pfade; `VERSION = "0.3.0"`,
+    `agent/VERSION` = 0.3.0. Nichts wird geraten: fehlt das Manifest des
+    letzten Snapshots oder der Vorgänger, bleibt `entries: []` +
+    `entries_unknown: true` (Zahlen aus `stats` bleiben stehen); nur
+    `failed`-Snapshots ⇒ `last_snapshot: null`.
+  * **GUI `app/lib/models/catalog.dart` (neu):** `Catalog`, `CatalogSource`,
+    `CatalogSnapshot` nach `docs/api.md`; `Catalog.forPath()` vergleicht den
+    **exakten** Pfad (nur schließende Trenner werden ignoriert) – kein Raten,
+    kein Teilpfad. `Catalog.empty` = noch kein Repo.
+  * **GUI `app/lib/data/catalog_source.dart` (neu):** `EngineCatalogSource`
+    ruft `python3 <agentPath> catalog --repo … --json` (Muster wie
+    `backup_runner.dart`), fehlendes `repo.json` ⇒ `Catalog.empty` **ohne**
+    Motoraufruf, sonst `CatalogError` im Klartext. `parseCatalog()` prüfbar
+    getrennt; `jobsFromCatalog()`/`diffsFromCatalog()` übersetzen in die
+    vorhandenen Modelle `Job`/`Diff`; `StoredSourceSource` = eigene Ablage
+    (`sources.json`), sonst Mock-Liste; `CatalogJobSource`/`CatalogDiffSource`
+    bedienen die unveränderten Schnittstellen `JobSource`/`DiffSource`.
+  * **`app/lib/main.dart`:** `JobRepository()`/`DiffRepository()` ersetzt,
+    beide Screens teilen sich **eine** Anbindung; `Änderungen`-Screen bekommt
+    die Quellen jetzt aus der echten Ablage. `appVersion` + `pubspec.yaml`
+    = **0.7.0**.
+  * **Nachladen nach einem Lauf (Nachtrag 23.12.):** `SourceScreen` lädt nach
+    einem **erfolgreichen** Lauf selbst neu (`_load()`) und meldet es über
+    `onDataChanged`; `HomeShell` zählt `_dataToken` hoch → `ChangeScreen`
+    bekommt einen neuen `ValueKey` und lädt die echten Änderungen; beim Öffnen
+    des „Änderungen"-Tabs wird der Token ebenfalls erhöht (immer letzter
+    Stand). Fehlgeschlagene Läufe lösen kein Nachladen aus.
+  * **Zahlen-Semantik (bewusst):** `bytes_transferred` = `bytes_new` (im Lauf
+    **neu geschriebene** Bytes, nicht die Quellgröße); `mode` immer `backup`,
+    `finishedAt` bleibt `null` – kein erfundenes Ende.
+  * **Prüfstand 23.12.:** `unittest` **48 grün** (vorher 39; neu
+    `tests/test_catalog.py` mit 9 Fällen: leerer Katalog, erster Snapshot,
+    neu/geändert/gelöscht, nur-`failed`, fehlendes Manifest, fehlender
+    Vorgänger, Kappung, Ordnung `-2`, `diff_manifests` ohne Hashes) ·
+    `flutter analyze` 0 Issues · `flutter test` **186 grün** (vorher 173; neu
+    `catalog_test` 4 Fälle, `catalog_source_test` 7 Fälle, 2 Fälle
+    Nachladen in `source_screen_test`) ·
+    `flutter build linux --debug` erfolgreich, App gestartet (Log ohne Fehler).
+  * **Gegen die Realität geprüft:** `catalog` auf dem Staging-Repo
+    `/home/tohan/easy-backup-repo` → 1 Quelle, `last_snapshot
+    2026-12-23T205309`, 2 Dateien / 410,3 KiB, `+0/0/−0`, `duration_ms: 6`;
+    End-to-End-Lauf (Temp-Repo, 2 Snapshots, eine Textänderung + ein JPG)
+    über `EngineCatalogSource` → `new: c.jpg`, `changed: a.txt` ✓.
+  * **Offen in #11:** Schritt 4 „Diff-Ansicht auf echte Manifeste" ist für die
+    **Liste** erledigt; der **Klick-Vergleich** (`DiffFileSource`) zeigt
+    weiterhin Mock-Daten, weil der Motor Dateiinhalte eines Snapshots nicht
+    ausgeben kann (nur `restore` in einen Ordner) – eigener Befehl nötig,
+    Entscheidung steht aus. `E:\Backup 01` wird um 24.12. 00:00 gelöscht,
+    danach neu sichern.
+- **Nebenbefund (nicht geändert):** `Repo.snapshots()` sortiert nach Dateiname;
+  bei zwei Sicherungen in derselben Sekunde (`…-2`) steht die ältere Fassung
+  vorn, d. h. `repo.last_complete_snapshot()` kann den falschen Vorgänger
+  liefern. Der Katalog umgeht das über `order_key()`; `backup`/`diff` selbst
+  sind unverändert → gehört in ein eigenes Ticket (nicht ohne Freigabe
+  angefasst).
 
 - **Ticket #10, Schritt 3 „Delta-Push" (23.12., Motor 0.1.0 → 0.2.0):**
   `push` überträgt nur noch Dateien, die am Ziel fehlen oder eine **andere
@@ -412,21 +485,24 @@ Ziel), #13 (Manifest als Block), #14 (3D-Konzept), #10 (Durchsatz/Delta-Push).
 
 ## Übergabe an den nächsten Chat (Stand 23.12., 23:59)
 
-**Zustand:** Motor **0.2.0** steht (`agent/`, 39 Tests grün, nur
-Standardbibliothek, 3.9 + 3.12), Transport ist **SSH/SFTP** (D6 entschieden)
-mit **Delta-Push** (#10 Schritt 3),
+**Zustand:** Motor **0.3.0** steht (`agent/`, 48 Tests grün, nur
+Standardbibliothek, 3.9 + 3.12) mit **`catalog`** für die GUI, Transport ist
+**SSH/SFTP** (D6 entschieden) mit **Delta-Push** (#10 Schritt 3),
 `E:\Backup 01` enthält ein echtes Repo mit Snapshot des `Testordner1`.
-GUI **0.6.0** mit aktivem „Sichern" und zwei-spaltiger Diff-Ansicht (#6).
-`main` == `origin/main` (Commit `5dbf285`, Delta-Push), Arbeitsverzeichnis sauber.
+GUI **0.7.0** mit aktivem „Sichern", zwei-spaltiger Diff-Ansicht (#6) und
+**echten Repo-Daten** statt Mock (#11 Schritte 1–3).
+`main` == `origin/main` (Commit `84c90d2`); **Ticket #11 liegt noch als
+Arbeitskopie im Verzeichnis** (kein Commit, keine Freigabe dafür).
 
 **Loslegen im neuen Chat:**
 ```bash
 cd /home/tohan/project_easy_backup/agent
-python3 -m unittest discover -s tests -t .     # muss 39 Tests grün sein
+python3 -m unittest discover -s tests -t .     # muss 48 Tests grün sein
+python3 main.py catalog --repo /home/tohan/easy-backup-repo
 
 cd ../app
 flutter analyze            # muss 0 Issues sein
-flutter test               # muss 173 Tests grün sein
+flutter test               # muss 186 Tests grün sein
 flutter build linux --debug
 ./build/linux/x64/debug/bundle/app   # startet über WSLg auf dem Windows-Desktop
 ```
@@ -464,9 +540,10 @@ Manifest-Dedupe (§ 10 Punkt 3) – Delta-Push ist erledigt (#10 Schritt 3);
 
 ## Backlog (GitHub Issues)
 
-**Stand 23.12. 23:55: vierzehn Issues – #1, #2, #3, #4, #5, #6, #8 und #9
-CLOSED; #7 und #10–#14 offen.** #8: Konzept liegt vor (D11 entschieden), Code
-für den Abgleich fehlt (eigenes Ticket). #6 läuft bis #11 auf Mock-Daten.
+**Stand 23.12. 23:30: vierzehn Issues – #1, #2, #3, #4, #5, #6, #8 und #9
+CLOSED; #7 und #10–#14 offen.** **#11:** Schritte 1–3 am 23.12. umgesetzt
+(Motor 0.3.0 `catalog`, GUI 0.7.0, echte Repo-Daten) – Issue bleibt offen wegen
+Schritt 4 (Klick-Vergleich echter Dateiinhalte braucht einen Motor-Befehl).
 **#10:** Schritt 3 (Delta-Push) am 23.12. umgesetzt (Motor 0.2.0) – Issue bleibt
 offen, bis Schritt 1/2/4 gemessen und dokumentiert sind.
 Neu angelegt am 23.12.: **#10** Durchsatz/Delta-Push, **#11** GUI auf echten
