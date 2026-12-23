@@ -17,13 +17,14 @@ import argparse
 import json
 import sys
 
+from eb_catalog import build_catalog
 from eb_engine import DEFAULT_EXCLUDES, backup, diff, rebuild_index, restore, verify
 from eb_repo import Repo, RepoError, RepoLocked
 from eb_transfer import TransferError, collect_files, pull, push, split_remote
 from eb_util import human_bytes
 
 #: Agent-Version (getrennt von GUI und Format, `docs/format.md` § 18).
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 
 #: Exit-Codes laut Format § 15.
 EXIT_OK = 0
@@ -146,6 +147,52 @@ def cmd_diff(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def cmd_catalog(args: argparse.Namespace) -> int:
+    repo = _repo_from(args.repo)
+    try:
+        catalog = build_catalog(repo)
+    finally:
+        repo.close()
+    sources = catalog["sources"]
+    lines = ["keine Quellen im Repo" if not sources else "%d Quelle(n)" % len(sources)]
+    for item in sources:
+        last = item["last_snapshot"]
+        label = "%s  [%s]" % (item["source"], item.get("tag") or "?")
+        if last is None:
+            lines.append("%s: noch keine vollständige Sicherung" % label)
+            continue
+        lines.append(
+            "%s: zuletzt %s – %d Dateien · %s · %d neue Blöcke"
+            % (
+                label,
+                last["id"],
+                last["files_total"] or 0,
+                human_bytes(last["bytes_total"] or 0),
+                last["blocks_new"] or 0,
+            )
+        )
+        changes = item["changes_since_last"]
+        if changes:
+            lines.append(
+                "  Änderung: +%d neu · %d geändert · -%d gelöscht · Dauer %.2f s"
+                % (
+                    changes["new"],
+                    changes["changed"],
+                    changes["deleted"],
+                    (last["duration_ms"] or 0) / 1000.0,
+                )
+            )
+        for entry in item["entries"][:20]:
+            lines.append("  %-8s %s" % (entry["change"], entry["path"]))
+        if len(item["entries"]) > 20:
+            lines.append("  … %d weitere" % (len(item["entries"]) - 20))
+        if item["entries_unknown"]:
+            lines.append("  Änderungsliste unbekannt (Manifest nicht lesbar)")
+    payload = {"ok": True, "motor_version": VERSION, "catalog": catalog}
+    _emit(payload, args.json, lines)
+    return EXIT_OK
+
+
 def cmd_verify(args: argparse.Namespace) -> int:
     repo = _repo_from(args.repo)
     result = verify(repo, deep=not args.fast)
@@ -252,6 +299,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     item = common("snapshots", "Snapshots auflisten")
     item.set_defaults(handler=cmd_snapshots)
+
+    item = common("catalog", "Was liegt im Repo, was hat sich geändert? (für die GUI)")
+    item.set_defaults(handler=cmd_catalog)
 
     item = common("diff", "Was hat sich seit dem letzten Snapshot geändert?")
     item.add_argument("--source", required=True)
