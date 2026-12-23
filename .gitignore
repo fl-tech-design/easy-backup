@@ -1,0 +1,35 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# --- Flutter / Dart ---
+.dart_tool/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+*.iml
+
+# --- Node ---
+node_modules/
+
+# --- Editoren / OS ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# --- Laufzeit / Logs ---
+*.log
+nohup.out
+*.tmp
+
+# --- Geheimnisse niemals committen ---
+.env
+*.pem
+*.key
+!*.pub
+repo-password*
