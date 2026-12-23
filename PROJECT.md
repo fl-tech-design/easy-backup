@@ -3,11 +3,11 @@
 > **Einstiegspunkt für neue Chats.** Der Agent hält diese Datei bei jeder
 > Änderung aktuell (Stand, Versionen, Probleme, Issues). Wer hier neu einsteigt:
 > erst diese Datei lesen, dann loslegen – der Rest des Repos muss nur bei Bedarf
-> nachgeschaut werden. Stand: 2026-12-23, 19:50 (**Dark Mode**: Standard dunkel,
-> umschaltbar auf hell, GUI **0.3.0**, Issue #9 CLOSED, Commit `fee458f`).
-> Davor: Ticket #3 – Quellen-Screen mit Ziel-Zuordnung + Status (Issue #3
-> CLOSED, Commit `e33e283`); Ticket #2 – eigenes Chunk-Format
-> (`docs/format.md` v1).
+> nachgeschaut werden. Stand: 2026-12-23, 21:35 (**Änderungen-Screen**: drei
+> Gruppen je Quelle, alt/neu je Datei, Klick-Vergleich, GUI **0.4.0**, Issue #4
+> CLOSED, Commit `ca5a1f7`). Davor: Dark Mode (Issue #9 CLOSED, Commit `fee458f`),
+> Ticket #3 – Quellen-Screen mit Ziel-Zuordnung + Status (Issue #3 CLOSED, Commit
+> `e33e283`); Ticket #2 – eigenes Chunk-Format (`docs/format.md` v1).
 
 ## Versionen (getrennt!)
 
@@ -15,7 +15,7 @@
 |---|---|---|
 | **Agent** (Backend/CLI) | **0.1.0 geplant** (noch nicht angelegt) | `agent/VERSION` + Konstante in `agent/main.py` |
 | **Repo-Format** | **1** | `format_version` in `repo.json` – Spezifikation `docs/format.md` |
-| **GUI** (Flutter) | **0.3.0** | `app/pubspec.yaml` + `appVersion` in `app/lib/main.dart` |
+| **GUI** (Flutter) | **0.4.0** | `app/pubspec.yaml` + `appVersion` in `app/lib/main.dart` |
 
 Regel: **Jede Änderung an einer Komponente = eigener Versions-Bump**, nie
 dieselbe Nummer für Agent und GUI. Bump wird vor dem Build per Button bestätigt.
@@ -81,6 +81,46 @@ Mock-Daten).
 
 ## Aktueller Stand
 
+- **Ticket #4 umgesetzt (23.12., GUI 0.4.0): Screen „Änderungen"** – baut auf #3
+  auf, alles mit Mock-Daten.
+  * `lib/models/diff.dart` (`ChangeKind` new/changed/deleted, `DiffEntry` mit
+    **alt und neu getrennt**: `oldSizeBytes`/`newSizeBytes` +
+    `oldModifiedAt`/`newModifiedAt` + `isText`, `Diff` mit `counts`,
+    `entries`, `truncated`), `lib/models/diff_file.dart` (`DiffFileMode`
+    text/binary, `DiffLineOp` Kontext/`-`/`+`, `DiffLine` mit alten/neuen
+    Zeilennummern, `DiffFile`).
+  * `lib/data/diff_source.dart` (`DiffRepository` → `assets/mock/diffs.json`),
+    `lib/data/diff_file_source.dart` (`DiffFileRepository` →
+    `assets/mock/diff_files.json`, Suchindex `path`, `null` = 404
+    `PATH_NOT_FOUND`).
+  * `lib/ui/change_screen.dart`: Zustände lädt/Fehler/leer/geladen,
+    Quellen-Auswahl, Stand-Zeile (`from → to`), Filter
+    (Alle/Neu/Geändert/Gelöscht), **drei Gruppen mit Anzahl** (Zahl aus
+    `counts`, `?` wenn unbekannt), Zeile je Datei mit `alt:`/`neu:`
+    (Größe + Datum, `—` wo der Stand fehlt) und Symbol.
+  * **Vergleich erst auf Klick** (Dialog): lädt nur diese eine Datei über
+    `DiffFileSource`; Textdateien zeigen Zeilen alt → neu mit Kontext
+    (5 Zeilen), Zeilennummern und `-`/`+` (rot/grün), max. 200 Zeilen mit
+    Hinweis „Gekürzt"; Binärdateien zeigen „Kein Textvergleich – Binärdatei"
+    plus Größe/Datum; fehlender Vergleich → eigener Hinweis.
+  * **Flüssig bei 500 Einträgen:** flache Liste aus Gruppen-Köpfen und
+    Einträgen über `ListView.builder` (`SliverChildBuilderDelegate`), im Test
+    mit 500 Einträgen bis zum letzten gescrollt.
+  * `lib/util/status_colors.dart` um `addedColor`/`removedColor` erweitert
+    (dark-fähig). `main.dart`: dritte Navigationsschiene „Änderungen",
+    `appVersion = 0.4.0`; `pubspec.yaml` 0.4.0 + zwei neue Assets.
+  * **Prüfstand 23.12.:** `flutter analyze` 0 Issues · `flutter test`
+    **152 grün** (vorher 110) · neue Tests: `diff_test`,
+    `diff_file_test`, `diff_source_test`, `diff_file_source_test`,
+    `change_screen_test` (12 Fälle, davon 1 mit den echten Mock-Dateien), `home_shell_test` (+ Änderungen-Weg).
+- **`docs/api.md` erweitert (23.12., Ticket #4):** Diff-Eintrag hat jetzt
+  `old_size_bytes`/`new_size_bytes`/`old_modified_at`/`new_modified_at`/
+  `is_text`; neuer Abschnitt „Datei-Vergleich (nur auf Klick)" mit
+  `GET /snapshots/{id}/diff/file?path=…&against=…&context=5` (Vorgabe 5
+  Zeilen Kontext, max. 200 Zeilen, `mode: text|binary`, `lines` mit `op`,
+  `old_line`, `new_line`); `GET /snapshots/{id}/diff` von „später" auf
+  **MVP**; Fehlercode `404 PATH_NOT_FOUND`; Mock-Dateien `diffs.json` und
+  `diff_files.json` in der Tabelle.
 - **D5 entschieden (23.12.2026, Ticket #2): eigenes Chunk-Format statt
   restic/kopia.** Spezifikation liegt vor: **`docs/format.md`** v1 (feste
   1-MiB-Blöcke, SHA-256 über Originalbytes, Dedupe, `zlib`, Pack-Dateien max.
@@ -150,7 +190,9 @@ Mock-Daten).
   * **Prüfstand 23.12.:** `flutter analyze` 0 Issues · `flutter test` **94
     grün** · `flutter build linux --debug` erfolgreich.
 - **Mock-Daten:** `targets.json` (`budisc`, `tera-t2`), **`sources.json`**
-  (3 Quellen) und **`jobs.json`** (3 Läufe) – alle im Aufbau identisch zu den
+  (3 Quellen), **`jobs.json`** (3 Läufe), **`diffs.json`** (Änderungen für
+  `k-backup` – `truncated: true`, und `k-ai-hq`) und **`diff_files.json`**
+  (7 Datei-Vergleiche, Suche über `path`) – alle im Aufbau identisch zu den
   Live-Antworten aus `docs/api.md`. Es fehlt nur noch `health.json`.
 - `agent/` ist weiterhin nicht angelegt und erst nach D5/D6 nötig.
 - **Remote existiert**: `origin` = `fl-tech-design/easy-backup`, **public**.
@@ -207,17 +249,17 @@ Mock-Daten).
 - Versionierung je Arbeitsschritt dem Umfang anpassen und bestätigen lassen.
 - Dieses `PROJECT.md` nach relevanten Änderungen aktualisieren.
 
-## Übergabe an den nächsten Chat (Stand 23.12., 20:00)
+## Übergabe an den nächsten Chat (Stand 23.12., 21:30)
 
-**Zustand:** GUI steht mit drei Screens-Ständen (Ziele #1, Quellen #3,
-Dark Mode #9), alles mit Mock-Daten, **kein Motor**, **kein Repo auf `E:`**.
-`main` == `origin/main`, Arbeitsverzeichnis sauber.
+**Zustand:** GUI steht mit vier Screens-Ständen (Ziele #1, Quellen #3,
+Änderungen #4, Dark Mode #9), alles mit Mock-Daten, **kein Motor**, **kein
+Repo auf `E:`**. `main` == `origin/main`, Arbeitsverzeichnis sauber.
 
 **Loslegen im neuen Chat:**
 ```bash
 cd /home/tohan/project_easy_backup/app
 flutter analyze            # muss 0 Issues sein
-flutter test               # muss 110 Tests grün sein
+flutter test               # muss 152 Tests grün sein
 flutter build linux --debug
 ./build/linux/x64/debug/bundle/app   # startet über WSLg auf dem Windows-Desktop
 ```
@@ -236,8 +278,8 @@ flutter build linux --debug
 - Einziges Fremdpaket: `file_selector ^1.1.0` (nur für den Ordner-Dialog,
   hinter `FolderPicker` gekapselt).
 
-**Als Nächstes sinnvoll:** **#4** (Änderungen alt → neu je Datei, Mock) –
-baut direkt auf #3 auf; danach **#6** (grafische Diff-Ansicht). Alternative
+**Als Nächstes sinnvoll:** **#6** (grafische Diff-Ansicht, GitHub-Stil) – baut
+direkt auf dem Klick-Vergleich aus #4 auf. Alternative
 ohne Hardware: **Etappe 1 des Motors** (`agent/`, nach `docs/format.md`,
 Python 3.12 im `.venv`, nur Standardbibliothek, Tests mit `unittest`).
 
@@ -247,13 +289,13 @@ ein eventuell angelegtes Repo.
 
 ## Backlog (GitHub Issues)
 
-**Stand 23.12. 19:50: neun Issues – #1, #2, #3 und #9 CLOSED; #4–#8 offen.**
+**Stand 23.12. 21:35: neun Issues – #1, #2, #3, #4 und #9 CLOSED; #5–#8 offen.**
 
 | # | Titel | Art | Abhängigkeit |
 |---|---|---|---|
 | **1** | Flutter-App: Gerüst + Start-Screen „Backup-Ziel wählen" (Mock) | Code | keine – **Einstieg**, fertig 23.12. (CLOSED) |
 | **3** | Flutter-App: Backup-Ordner (Quelle) wählen + Status (Mock) | Code | #1 – **fertig 23.12.** (GUI 0.2.0, Commit `e33e283`, CLOSED) |
-| **4** | Flutter-App: Änderungen anzeigen (alt → neu) je Datei | Code | #3 |
+| **4** | Flutter-App: Änderungen anzeigen (alt → neu) je Datei | Code | #3 – **umgesetzt 23.12.** (GUI 0.4.0, Commit `ca5a1f7`, CLOSED) |
 | **2** | Motor wählen: restic / kopia / eigenes Verfahren (D5) | Entscheidung | keine – **fertig 23.12.: eigenes Chunk-Format** (Commit `22c1c77`, CLOSED) |
 | **5** | Erstes echtes Backup auf `E:` (Repo anlegen + Snapshot) – **eigenes Format**, kein `restic init` | Code/System | #7 + #2 |
 | **7** | Harddisk `E:` nach dem Vollformat prüfen und freigeben | Hardware | Nachtlauf 24.12. 00:00 |
@@ -262,7 +304,7 @@ ein eventuell angelegtes Repo.
 | **9** | GUI: Dark Mode (Standard dunkel, umschaltbar auf hell) | Code | nach #1/#3 – **fertig 23.12.** (GUI 0.3.0, Commit `fee458f`, CLOSED) |
 
 **Sofort startbar (ohne Hardware):** Etappe 1 des Motors (`agent/`, nach
-`docs/format.md`), #4, #6, #8.
+`docs/format.md`), #6, #8.
 **Erst nach 24.12. 00:00:** #7, danach #5.
 
 **Noch kein Issue (bewusst klein, gehört in den Harddisk-Chat):**
