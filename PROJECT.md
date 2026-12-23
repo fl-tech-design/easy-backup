@@ -3,15 +3,16 @@
 > **Einstiegspunkt für neue Chats.** Der Agent hält diese Datei bei jeder
 > Änderung aktuell (Stand, Versionen, Probleme, Issues). Wer hier neu einsteigt:
 > erst diese Datei lesen, dann loslegen – der Rest des Repos muss nur bei Bedarf
-> nachgeschaut werden. Stand: 2026-12-23, 23:30 (**Ticket #11, Schritte 1–3:**
-> Motor **0.3.0** mit Befehl `catalog` (liest `snapshots/` + `manifests/`, ohne
-> die Quelle anzufassen), GUI **0.7.0** zeigt Status-Karte und Änderungsliste
-> aus echten Repo-Daten statt Mock – Zuordnung über **exakten Quellpfad**;
-> Klick-Vergleich echter Dateiinhalte und Bildvorschau bleiben offen). Davor:
-> **Delta-Push im Transport**, Motor **0.2.0**: `push` sendet nur Dateien mit
-> abweichender Größe, `--full` erzwingt alles, Messwert in `logs/jobs.jsonl` –
-> Ticket #10 Schritt 3; Schritt 1/2/4 offen. Davor: **D11-Konzept für mehrere
-> Geräte** (Doku, kein Code; **Issue #8 CLOSED**).
+> nachgeschaut werden. Stand: 2026-12-23, 23:50 (**Ticket #15: Datei-Vergleich
+> auf echten Daten** – Motor **0.4.0** mit `diff-file` (`docs/api.md`-konform,
+> `difflib`, 200-Zeilen-Grenze), GUI **0.8.0** holt den Klick-Vergleich vom
+> Motor statt aus dem Mock; davor **Ticket #11 Schritte 1–3:** `catalog`-Befehl
+> (Motor 0.3.0), Status-Karte und Änderungsliste aus echten Repo-Daten
+> (GUI 0.7.0), Zuordnung über **exakten Quellpfad**, Nachladen nach dem Lauf).
+> Davor: **Delta-Push im Transport**, Motor **0.2.0**: `push` sendet nur Dateien
+> mit abweichender Größe, `--full` erzwingt alles, Messwert in
+> `logs/jobs.jsonl` – Ticket #10 Schritt 3; Schritt 1/2/4 offen. Davor:
+> **D11-Konzept für mehrere Geräte** (Doku, kein Code; **Issue #8 CLOSED**).
 
 > **Grafische Diff-Ansicht** (zwei Spalten alt/neu,
 > Umschalter „vereint", 1-MiB-Grenze, **Issue #6 CLOSED**, GUI 0.6.0),
@@ -23,9 +24,9 @@
 
 | Komponente | Version | Ort |
 |---|---|---|
-| **Agent** (Backend/CLI) | **0.3.0** | `agent/VERSION` + Konstante in `agent/main.py` |
+| **Agent** (Backend/CLI) | **0.4.0** | `agent/VERSION` + Konstante in `agent/main.py` |
 | **Repo-Format** | **1** | `format_version` in `repo.json` – Spezifikation `docs/format.md` |
-| **GUI** (Flutter) | **0.7.0** | `app/pubspec.yaml` + `appVersion` in `app/lib/main.dart` |
+| **GUI** (Flutter) | **0.8.0** | `app/pubspec.yaml` + `appVersion` in `app/lib/main.dart` |
 
 Regel: **Jede Änderung an einer Komponente = eigener Versions-Bump**, nie
 dieselbe Nummer für Agent und GUI. Bump wird vor dem Build per Button bestätigt.
@@ -91,6 +92,51 @@ Mock-Daten).
 
 ## Aktueller Stand
 
+- **Ticket #15 „Datei-Vergleich auf echten Daten" (23.12., Motor 0.3.0 → 0.4.0,
+  GUI 0.7.0 → 0.8.0, **Issue #15 CLOSED** – Text am Gerät abgenommen):** Der
+  Klick auf eine Zeile zeigt jetzt den **echten** Vergleich aus dem Repo
+  (vorher Mock → „Vergleich nicht verfügbar").
+  * **Motor `agent/eb_filediff.py` (neu):** `diff_file()` setzt den Inhalt aus
+    den Block-IDs des Manifests zusammen (`repo.get_block`, Symlink = Ziel),
+    vergleicht mit `difflib.SequenceMatcher` und liefert exakt das Objekt aus
+    `docs/api.md`: `path`, `mode` (`text`/`binary`), `from_snapshot_id`,
+    `to_snapshot_id`, `context`, `old`/`new` (Größe/Datum), `lines`
+    (`op`/`old_line`/`new_line`/`text`), `truncated`.
+  * **Grenzen (Vertrag):** Kontext Vorgabe 5 (`--context`), **200 Zeilen**
+    Antwort mit `truncated`, Binärdatei → `mode: binary` + `lines: []`
+    (Endung aus `ALREADY_COMPRESSED`, NUL-Byte oder nicht UTF-8 lesbar),
+    Textdateien **über 1 MiB** → `text` mit `lines: []` + `truncated: true`
+    (dieselbe Grenze wie `DiffFile.maxTextDiffBytes`). Ohne `--against` gilt
+    der `parent`; erster Snapshot ⇒ `from_snapshot_id: null`, Datei zählt als
+    `neu` (alle Zeilen `+`).
+  * **`agent/main.py`:** neuer Befehl `diff-file --repo … --snapshot … --path …
+    [--against …] [--context 5] [--json]`; fehlender Pfad → JSON mit
+    `"code": "PATH_NOT_FOUND"` und Exit 2 (GUI zeigt dann „nicht verfügbar").
+    `VERSION` + `agent/VERSION` = **0.4.0**.
+  * **GUI:** `DiffFileSource.loadFile()` hat jetzt `snapshotId`/
+    `againstSnapshotId` (Mock sucht weiter nur über den Pfad);
+    `lib/data/engine_diff_file_source.dart` (neu) ruft den Motor,
+    `PATH_NOT_FOUND` ⇒ `null`, andere Fehler ⇒ `CatalogError` im Klartext.
+    `change_screen.dart` gibt beide Stände aus dem gewählten `Diff` mit.
+    `appVersion` + `pubspec.yaml` = **0.8.0**.
+  * **Prüfstand 23.12.:** `unittest` **58 grün** (vorher 48; neu
+    `tests/test_filediff.py` mit 10 Fällen: Kontext, neu, gelöscht,
+    `--against`, Binär per Endung, Binär per NUL, Kappung 200, >1 MiB,
+    unbekannter Pfad, erster Snapshot) · `flutter analyze` 0 Issues ·
+    `flutter test` **191 grün** (vorher 186; neu `engine_diff_file_source_test`
+    mit 5 Fällen, 2 Erwartungen in `change_screen_test`) ·
+    `flutter build linux --debug` ok, App mit neuem Build gestartet.
+  * **Gegen die Realität geprüft (read-only, Staging-Repo):** `diff-file` für
+    `2026-12-23T233531` / `Notizen-1.txt` gegen `2026-12-23T233028` → Text mit
+    Kontext, `+`-Zeilen „Version 2"; über `EngineDiffFileSource` dieselben
+    Werte (169 → 239 Bytes), unbekannter Pfad ⇒ `null`.
+  * **Bilddateien:** erscheinen als `binary` – Größe/Datum alt→neu, keine
+    Vorschau. Der Bild-Vergleich (alt/neu nebeneinander, später Auswahl) ist
+    **Ticket #16**.
+  * **Kleinigkeit notiert (nicht gebaut):** Layout-Feinschliff im Diff-Dialog
+    (z. B. ein kleiner Link), Wunsch des Nutzers vom 23.12. – kein Ticket,
+    bei Gelegenheit.
+
 - **Ticket #11, Schritte 1–3 „GUI auf echten Repo-Daten" (23.12., Motor
   0.2.0 → 0.3.0, GUI 0.6.0 → 0.7.0, noch kein Commit):** Die Screens lesen
   nicht mehr die Mock-Dateien, sondern das Repo.
@@ -149,11 +195,9 @@ Mock-Daten).
     End-to-End-Lauf (Temp-Repo, 2 Snapshots, eine Textänderung + ein JPG)
     über `EngineCatalogSource` → `new: c.jpg`, `changed: a.txt` ✓.
   * **Offen in #11:** Schritt 4 „Diff-Ansicht auf echte Manifeste" ist für die
-    **Liste** erledigt; der **Klick-Vergleich** (`DiffFileSource`) zeigt
-    weiterhin Mock-Daten, weil der Motor Dateiinhalte eines Snapshots nicht
-    ausgeben kann (nur `restore` in einen Ordner) – eigener Befehl nötig,
-    Entscheidung steht aus. `E:\Backup 01` wird um 24.12. 00:00 gelöscht,
-    danach neu sichern.
+    **Liste** erledigt; der **Klick-Vergleich** war offen und ist jetzt
+    **Ticket #15** (Motor 0.4.0 + GUI 0.8.0, siehe oben).
+    `E:\Backup 01` wird um 24.12. 00:00 gelöscht, danach neu sichern.
 - **Nebenbefund (nicht geändert):** `Repo.snapshots()` sortiert nach Dateiname;
   bei zwei Sicherungen in derselben Sekunde (`…-2`) steht die ältere Fassung
   vorn, d. h. `repo.last_complete_snapshot()` kann den falschen Vorgänger
@@ -485,24 +529,26 @@ Ziel), #13 (Manifest als Block), #14 (3D-Konzept), #10 (Durchsatz/Delta-Push).
 
 ## Übergabe an den nächsten Chat (Stand 23.12., 23:59)
 
-**Zustand:** Motor **0.3.0** steht (`agent/`, 48 Tests grün, nur
-Standardbibliothek, 3.9 + 3.12) mit **`catalog`** für die GUI, Transport ist
-**SSH/SFTP** (D6 entschieden) mit **Delta-Push** (#10 Schritt 3),
-`E:\Backup 01` enthält ein echtes Repo mit Snapshot des `Testordner1`.
-GUI **0.7.0** mit aktivem „Sichern", zwei-spaltiger Diff-Ansicht (#6) und
-**echten Repo-Daten** statt Mock (#11 Schritte 1–3).
-`main` == `origin/main` (Commit `84c90d2`); **Ticket #11 liegt noch als
-Arbeitskopie im Verzeichnis** (kein Commit, keine Freigabe dafür).
+**Zustand:** Motor **0.4.0** steht (`agent/`, 58 Tests grün, nur
+Standardbibliothek, 3.9 + 3.12) mit **`catalog`** und **`diff-file`** für die
+GUI, Transport ist **SSH/SFTP** (D6 entschieden) mit **Delta-Push** (#10
+Schritt 3), `E:\Backup 01` enthält ein echtes Repo mit Snapshot des
+`Testordner1`. GUI **0.8.0** mit aktivem „Sichern", echten Repo-Daten (#11) und
+echtem Datei-Vergleich auf Klick (#15).
+`main` == `origin/main`; **Ticket #15 ist committet und abgenommen**, #16
+(Bild-Vergleich) ist der naechste offene Punkt.
 
 **Loslegen im neuen Chat:**
 ```bash
 cd /home/tohan/project_easy_backup/agent
-python3 -m unittest discover -s tests -t .     # muss 48 Tests grün sein
+python3 -m unittest discover -s tests -t .     # muss 58 Tests grün sein
 python3 main.py catalog --repo /home/tohan/easy-backup-repo
+python3 main.py diff-file --repo /home/tohan/easy-backup-repo \
+  --snapshot <id> --path Notizen-1.txt
 
 cd ../app
 flutter analyze            # muss 0 Issues sein
-flutter test               # muss 186 Tests grün sein
+flutter test               # muss 191 Tests grün sein
 flutter build linux --debug
 ./build/linux/x64/debug/bundle/app   # startet über WSLg auf dem Windows-Desktop
 ```
@@ -540,10 +586,11 @@ Manifest-Dedupe (§ 10 Punkt 3) – Delta-Push ist erledigt (#10 Schritt 3);
 
 ## Backlog (GitHub Issues)
 
-**Stand 23.12. 23:30: vierzehn Issues – #1, #2, #3, #4, #5, #6, #8 und #9
-CLOSED; #7 und #10–#14 offen.** **#11:** Schritte 1–3 am 23.12. umgesetzt
-(Motor 0.3.0 `catalog`, GUI 0.7.0, echte Repo-Daten) – Issue bleibt offen wegen
-Schritt 4 (Klick-Vergleich echter Dateiinhalte braucht einen Motor-Befehl).
+**Stand 24.12. 00:00: sechzehn Issues – #1, #2, #3, #4, #5, #6, #8, #9 und #15
+CLOSED; #7, #10–#14 und #16 offen.** **#11:** Schritte 1–3 am 23.12. umgesetzt
+(Motor 0.3.0 `catalog`, GUI 0.7.0, echte Repo-Daten) – offen war Schritt 4
+(Klick-Vergleich), jetzt **#15**. **#15:** am 23.12. umgesetzt (Motor 0.4.0
+`diff-file`, GUI 0.8.0) – offen nur die Abnahme am Gerät.
 **#10:** Schritt 3 (Delta-Push) am 23.12. umgesetzt (Motor 0.2.0) – Issue bleibt
 offen, bis Schritt 1/2/4 gemessen und dokumentiert sind.
 Neu angelegt am 23.12.: **#10** Durchsatz/Delta-Push, **#11** GUI auf echten

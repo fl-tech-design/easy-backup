@@ -8,9 +8,9 @@ Auto-Backup: gesichert wird, was bewusst ausgelöst wird.
 | | |
 |---|---|
 | Arbeitstitel | **Easy Backup** |
-| Stand | 2026-12-23, 23:30 (Motor **0.3.0** mit `catalog` für die GUI, GUI **0.7.0** mit echten Repo-Daten) |
+| Stand | 2026-12-23, 23:50 (Motor **0.4.0** mit `catalog` + `diff-file`, GUI **0.8.0** mit Status, Änderungen und Datei-Vergleich aus dem echten Repo) |
 | Remote-Repo | **fl-tech-design/easy-backup** (public, `origin/main`) |
-| Status | Motor 0.3.0: eigenes Chunk-Format + SSH/SFTP mit Delta-Push + Katalog, 48 Tests grün · GUI 0.7.0: Ziel → Quellen → Änderungen, Status und Änderungsliste aus dem echten Repo · Issues #1–#6, #8, #9 CLOSED · offen: #7 (Harddisk nach Vollformat), #10 (Durchsatz-Messung), #11 (Klick-Vergleich echter Dateiinhalte), #12–#14 |
+| Status | Motor 0.4.0: eigenes Chunk-Format + SSH/SFTP mit Delta-Push + Katalog + Datei-Vergleich, 58 Tests grün · GUI 0.8.0: Ziel → Quellen → Änderungen, alles aus dem echten Repo · Issues #1–#6, #8, #9 CLOSED · offen: #7 (Harddisk nach Vollformat), #10 (Durchsatz-Messung), #11/#15 (Abnahme), #12–#14 |
 
 ## Warum ein eigenes Projekt
 
