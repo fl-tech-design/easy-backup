@@ -39,7 +39,8 @@ Repo-Format.
 ### S0 · Vorbereitung (heute, ~10 min)
 
 - [x] Entscheidung **D5 (Motor)** – entschieden: eigenes Chunk-Format (`docs/format.md`)
-- [ ] Entscheidung D6 (Transport) bestätigen
+- [x] Entscheidung D6 (Transport) – entschieden: SSH/SFTP über System-OpenSSH
+      (Engine im Client, Repo lokal aufbauen, dann `sftp`-Push)
 - [ ] Verschlüsselung entscheiden (v1: `enc: none`, Feld im Format reserviert)
 - [ ] Klären: welche Quellen in welcher Reihenfolge (D7)
 

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../data/backup_runner.dart';
+import '../data/engine_settings.dart';
 import '../data/folder_picker.dart';
 import '../data/job_source.dart';
 import '../data/source_source.dart';
@@ -15,12 +17,12 @@ import '../util/status_colors.dart';
 /// Tooltip der Aktionen, die den Motor brauchen (Ticket #3, Schritt 5).
 const String _motorHint = 'Motor noch nicht angebunden';
 
-/// Screen „Quellen" (Ticket #3, Mock-Daten).
+/// Screen „Quellen" (Ticket #3; Motor-Anbindung Ticket #5).
 ///
 /// Zeigt je Quelle Name · Pfad · zugeordnetes Ziel · Status und lässt Quellen
 /// anlegen sowie Ziele zuordnen. Sichtbare Zustände: lädt / Fehler / leer /
-/// geladen. „Trockenlauf" und „Sichern" sind absichtlich deaktiviert – es gibt
-/// noch keinen Motor (Ticket #5).
+/// geladen. „Sichern" ist aktiv, sobald ein [BackupRunner] übergeben wurde –
+/// ohne Motor bleibt der Knopf mit Hinweis deaktiviert.
 class SourceScreen extends StatefulWidget {
   const SourceScreen({
     super.key,
@@ -29,6 +31,8 @@ class SourceScreen extends StatefulWidget {
     required this.targetSource,
     required this.sourceSink,
     required this.folderPicker,
+    this.engineStore,
+    this.backupRunner,
   });
 
   final SourceSource sourceSource;
@@ -37,9 +41,17 @@ class SourceScreen extends StatefulWidget {
   final SourceSink sourceSink;
   final FolderPicker folderPicker;
 
+  /// Einstellungen (Ziel-Rechner, Zielordner, Repo-Pfad). Ohne Angabe bleibt
+  /// „Sichern" aus – das ist der Mock-Zustand aus Ticket #3.
+  final EngineSettingsSink? engineStore;
+
+  /// Führt den echten Lauf aus. Ohne Angabe bleibt „Sichern" aus.
+  final BackupRunner? backupRunner;
+
   @override
   State<SourceScreen> createState() => _SourceScreenState();
 }
+
 
 class _SourceScreenState extends State<SourceScreen> {
   bool _loading = true;
@@ -186,8 +198,46 @@ class _SourceScreenState extends State<SourceScreen> {
             targets: _targets,
             status: SourceStatus.fromJobs(source, _jobs),
             onAssign: (targetId) => _assignTarget(source, targetId),
+            onBackup: _canRunBackup ? () => _runBackup(source) : null,
           ),
       ],
+    );
+  }
+
+  /// Motor vorhanden? Nur dann darf „Sichern" gedrückt werden.
+  bool get _canRunBackup =>
+      widget.backupRunner != null && widget.engineStore != null;
+
+  /// Echter Lauf: Einstellungen laden, Dialog öffnen, Motor ausführen.
+  Future<void> _runBackup(Source source) async {
+    final store = widget.engineStore;
+    final runner = widget.backupRunner;
+    if (store == null || runner == null) {
+      return;
+    }
+    final EngineSettings settings;
+    try {
+      settings = await store.load();
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Einstellungen nicht lesbar: $error')),
+      );
+      return;
+    }
+    if (!mounted) {
+      return;
+    }
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => _BackupRunDialog(
+        source: source,
+        settings: settings,
+        runner: runner,
+      ),
     );
   }
 }
@@ -205,12 +255,16 @@ class _SourceCard extends StatelessWidget {
     required this.targets,
     required this.status,
     required this.onAssign,
+    this.onBackup,
   });
 
   final Source source;
   final List<Target> targets;
   final SourceStatus status;
   final ValueChanged<String?> onAssign;
+
+  /// Startet eine echte Sicherung; `null` = Motor nicht angebunden.
+  final VoidCallback? onBackup;
 
   @override
   Widget build(BuildContext context) {
@@ -308,10 +362,12 @@ class _SourceCard extends StatelessWidget {
                   ),
                 ),
                 Tooltip(
-                  message: _motorHint,
+                  message: onBackup == null
+                      ? _motorHint
+                      : 'Sichert den Ordner über den Motor auf das Ziel',
                   child: FilledButton.icon(
                     key: Key('source-backup-${source.id}'),
-                    onPressed: null,
+                    onPressed: onBackup,
                     icon: const Icon(Icons.save_alt),
                     label: const Text('Sichern'),
                   ),
@@ -664,3 +720,118 @@ class _SourcesEmptyView extends StatelessWidget {
     );
   }
 }
+
+/// Dialog für den echten Sicherungslauf (Ticket #5).
+///
+/// Startet den Motor beim Öffnen, zeigt während des Laufs einen Fortschritt und
+/// danach die Zahlen des Snapshots. Fehler werden im Klartext genannt – die
+/// Oberfläche behauptet nie einen Erfolg, den es nicht gab.
+class _BackupRunDialog extends StatefulWidget {
+  const _BackupRunDialog({
+    required this.source,
+    required this.settings,
+    required this.runner,
+  });
+
+  final Source source;
+  final EngineSettings settings;
+  final BackupRunner runner;
+
+  @override
+  State<_BackupRunDialog> createState() => _BackupRunDialogState();
+}
+
+class _BackupRunDialogState extends State<_BackupRunDialog> {
+  bool _running = true;
+  BackupOutcome? _outcome;
+  String? _failure;
+
+  @override
+  void initState() {
+    super.initState();
+    _start();
+  }
+
+  Future<void> _start() async {
+    BackupOutcome? outcome;
+    String? failure;
+    try {
+      outcome = await widget.runner.run(
+        sourcePath: widget.source.path,
+        settings: widget.settings,
+      );
+    } catch (error) {
+      failure = error.toString();
+    }
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _outcome = outcome;
+      _failure = failure;
+      _running = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final outcome = _outcome;
+    final lines = <String>[
+      'Quelle: ${widget.source.path}',
+      'Ziel  : ${widget.settings.remoteTarget}',
+      if (_failure != null) 'Fehler: $_failure',
+      if (outcome != null) ...outcome.lines,
+    ];
+
+    return AlertDialog(
+      key: const Key('backup-run-dialog'),
+      title: Text(_running ? 'Sicherung läuft …' : 'Sicherung'),
+      content: SizedBox(
+        width: 520,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            if (_running)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 12),
+                child: Row(
+                  children: <Widget>[
+                    CircularProgressIndicator(key: Key('backup-running')),
+                    SizedBox(width: 16),
+                    Expanded(child: Text('Der Motor liest, hashed und überträgt.')),
+                  ],
+                ),
+              ),
+            for (final line in lines)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Text(
+                  line,
+                  style: theme.textTheme.bodyMedium,
+                ),
+              ),
+            if (outcome != null && !outcome.ok)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  'Es wurde nichts als Erfolg gemeldet.',
+                  style: theme.textTheme.bodySmall
+                      ?.copyWith(color: theme.colorScheme.error),
+                ),
+              ),
+          ],
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          key: const Key('backup-run-close'),
+          onPressed: _running ? null : () => Navigator.of(context).pop(),
+          child: const Text('Schließen'),
+        ),
+      ],
+    );
+  }
+}
+

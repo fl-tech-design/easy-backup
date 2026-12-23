@@ -3,19 +3,18 @@
 > **Einstiegspunkt für neue Chats.** Der Agent hält diese Datei bei jeder
 > Änderung aktuell (Stand, Versionen, Probleme, Issues). Wer hier neu einsteigt:
 > erst diese Datei lesen, dann loslegen – der Rest des Repos muss nur bei Bedarf
-> nachgeschaut werden. Stand: 2026-12-23, 21:35 (**Änderungen-Screen**: drei
-> Gruppen je Quelle, alt/neu je Datei, Klick-Vergleich, GUI **0.4.0**, Issue #4
-> CLOSED, Commit `ca5a1f7`). Davor: Dark Mode (Issue #9 CLOSED, Commit `fee458f`),
-> Ticket #3 – Quellen-Screen mit Ziel-Zuordnung + Status (Issue #3 CLOSED, Commit
-> `e33e283`); Ticket #2 – eigenes Chunk-Format (`docs/format.md` v1).
+> nachgeschaut werden. Stand: 2026-12-23, 21:35 (**Erster echter Lauf**:
+> Motor **0.1.0** gebaut, Testordner über die App nach `E:\Backup 01` gesichert,
+> GUI **0.5.0**, D6 entschieden). Davor: Änderungen-Screen (#4, GUI 0.4.0),
+> Dark Mode (#9), Quellen-Screen (#3), eigenes Chunk-Format (#2, D5).
 
 ## Versionen (getrennt!)
 
 | Komponente | Version | Ort |
 |---|---|---|
-| **Agent** (Backend/CLI) | **0.1.0 geplant** (noch nicht angelegt) | `agent/VERSION` + Konstante in `agent/main.py` |
+| **Agent** (Backend/CLI) | **0.1.0** | `agent/VERSION` + Konstante in `agent/main.py` |
 | **Repo-Format** | **1** | `format_version` in `repo.json` – Spezifikation `docs/format.md` |
-| **GUI** (Flutter) | **0.4.0** | `app/pubspec.yaml` + `appVersion` in `app/lib/main.dart` |
+| **GUI** (Flutter) | **0.5.0** | `app/pubspec.yaml` + `appVersion` in `app/lib/main.dart` |
 
 Regel: **Jede Änderung an einer Komponente = eigener Versions-Bump**, nie
 dieselbe Nummer für Agent und GUI. Bump wird vor dem Build per Button bestätigt.
@@ -66,10 +65,10 @@ Windows-Dienste. Gesichert wird nur, was ausgelöst wird.
 
 | Schicht | Stand |
 |---|---|
-| Transport | SSH/SFTP zu SOUNDSTATION (vorhanden, gehärtet) – **D6 offen** (auch: wo der Motor läuft) |
-| Motor | **eigenes Chunk-Format** – feste 1-MiB-Blöcke, SHA-256 je Block, Dedupe, `zlib`, Pack-Dateien, SQLite-Index (D5 entschieden, `docs/format.md`) |
-| Repo | `E:\backup-repo` (`format_version: 1`, `enc: none` reserviert) |
-| Katalog | Snapshot/Manifest/Index des Motors → `catalog.json` für die GUI |
+| Transport | **SSH/SFTP über System-OpenSSH** (D6 entschieden, 23.12.): Engine im Client, Repo lokal aufbauen, dann `sftp`-Push auf `host:/E:/<Zielordner>` |
+| Motor | **eigenes Chunk-Format, umgesetzt in `agent/` 0.1.0** – 1-MiB-Blöcke, SHA-256, Dedupe, `zlib`, Packs, SQLite-Index (D5, `docs/format.md` v1) |
+| Repo | `E:\Backup 01` auf SOUNDSTATION (`format_version: 1`, `enc: none` reserviert) |
+| Katalog | Snapshot/Manifest/Index des Motors → `catalog.json` für die GUI (noch nicht gebaut) |
 | Frontend | **Flutter-Desktop** (Windows + Linux), entschieden als D4 – kein Web |
 
 Details: `docs/architektur.md` · `docs/plan.md` (S0–S6) ·
@@ -81,8 +80,41 @@ Mock-Daten).
 
 ## Aktueller Stand
 
-- **Ticket #4 umgesetzt (23.12., GUI 0.4.0): Screen „Änderungen"** – baut auf #3
-  auf, alles mit Mock-Daten.
+- **Ticket #5, Etappe 1 (23.12., Motor 0.1.0, GUI 0.5.0): erster echter Lauf.**
+  * `agent/` nach `docs/format.md` v1, **nur Standardbibliothek**, 3.9+3.12-tauglich:
+    `main.py` (CLI + `VERSION = "0.1.0"`, Exit-Codes 0/1/2/3, `--json` für die GUI),
+    `eb_repo.py` (repo.json, Sperre, Packs mit `<IB`-Record + `fsync`, SQLite-Index
+    mit WAL/`synchronous=FULL`, `index rebuild`), `eb_engine.py` (Scan, Backup,
+    Diff, Restore mit Hash-Pflichtprüfung, Verify inkl. Datei-Hashes),
+    `eb_transfer.py` (`sftp -b`-Push/Pull), `eb_util.py`.
+  * **Dedupe greift auch innerhalb eines Laufs** (`PackWriter.pending_ids`) –
+    ohne das wäre derselbe Block im offenen Pack doppelt geschrieben worden.
+  * **Prüfstand:** `python -m unittest discover -s tests -t .` → **20 Tests grün**
+    (Roundtrip 5 Dateien inkl. 0 Byte/1 MiB/>1 MiB/Umlaute, Leerlauf 0 neue
+    Blöcke, Änderung mitten im Inhalt = 1 Block, Diff neu/geändert/gelöscht,
+    Restore ohne `--force` überschreibt nicht, manipulierter Block erkannt,
+    Index-Verlust + Rebuild, Sperre mit lebendem Prozess/verwaist).
+  * **Echter Lauf:** `Testordner1` (2 Textdateien, 410 KiB) → Repo
+    `/home/tohan/easy-backup-repo` (Staging) → `sftp`-Push nach
+    **`E:\Backup 01`** auf SOUNDSTATION (`repo.json`, `packs/0001.pack`,
+    `index/index.db`, `snapshots/`, `manifests/`, `logs/`). Zweiter Lauf:
+    **0 neue Blöcke**, 10 Dateien / 49 KB übertragen.
+  * Kompression wirkt: 420 169 B Text → **11 602 B** Pack.
+  * **GUI 0.5.0:** `lib/data/engine_settings.dart` (`engine.json`: Rechner,
+    Zielordner, Repo-Pfad, Motor-Pfad), `lib/data/backup_runner.dart`
+    (`Process.run(python3, …)`, JSON-Auswertung, Fehler im Klartext),
+    Ziel-Screen mit Karte „Zielordner merken", Quellen-Screen mit **aktiver**
+    Schaltfläche „Sichern" + Ergebnisdialog. Ohne `backupRunner` bleibt alles
+    wie in #3 (Mock) – die alten Tests laufen unverändert.
+  * **Prüfstand GUI:** `flutter analyze` 0 Issues · `flutter test` **159 grün**
+    (vorher 152; neu `engine_settings_test`, `backup_runner_test`).
+  * **Testdaten:** `testdata/Testordner1/` (in `.gitignore`).
+- **D6 entschieden (23.12.): SSH/SFTP über das System-OpenSSH.** Gemessen:
+  **1,9 MB/s** hoch / 2,9 MB/s herunter; SMB ist zu (Port 445, Firewall in allen
+  Profilen aktiv, kein CIFS in WSL), ICMP blockiert. WLAN: 144 Mbit/s, Signal
+  60 %, Kanal 1 (2,4 GHz) → 100 GB ≈ 15 h. Eigene Ticket-Idee „Durchsatz".
+- **Änderungen-Screen (Ticket #4, GUI 0.4.0, Issue #4 CLOSED, Commit `ca5a1f7`):**
+
   * `lib/models/diff.dart` (`ChangeKind` new/changed/deleted, `DiffEntry` mit
     **alt und neu getrennt**: `oldSizeBytes`/`newSizeBytes` +
     `oldModifiedAt`/`newModifiedAt` + `isText`, `Diff` mit `counts`,
@@ -196,8 +228,12 @@ Mock-Daten).
   Live-Antworten aus `docs/api.md`. Es fehlt nur noch `health.json`.
 - `agent/` ist weiterhin nicht angelegt und erst nach D5/D6 nötig.
 - **Remote existiert**: `origin` = `fl-tech-design/easy-backup`, **public**.
-- **Kein Repository auf `E:`** – Volume leer, byte-identisch seit dem
-  Quickformat 13:38.
+- **Repository liegt auf `E:`** – `E:\Backup 01` mit `repo.json` (format 1,
+  Motor 0.1.0), `packs/0001.pack`, `index/index.db`, `snapshots/`, `manifests/`,
+  `logs/jobs.jsonl`. Staging-Repo des Clients: `/home/tohan/easy-backup-repo`.
+- **Hinweis 24.12. 00:00:** Der geplante Vollformat-Lauf löscht `E:` samt
+  `E:\Backup 01` – gewollt, danach wird neu gesichert.
+
 - **Für 24.12. 00:00 ist ein Vollformat von `E:` eingeplant**
   (Task `FormatE_Voll`, `C:\Users\hansp\format-e.bat`). Am 23.12. 17:09
   verifiziert: „Bereit", aktiviert, **nur interaktiv**, `hansp` an der Konsole
@@ -211,6 +247,14 @@ Mock-Daten).
 
 ## Bekannte Probleme / offene Punkte
 
+0. **Transport ist langsam (gemessen):** 1,9 MB/s hoch, 2,9 MB/s herunter über
+   das 2,4-GHz-WLAN (Signal 60 %). 100 GB ≈ 15 h. Erste Maßnahme: 5-GHz-Kanal
+   oder Kabel; danach `ssh -c` und paralleles Komprimieren prüfen. Eigenes Ticket.
+0b. **Manifeste werden (noch) nicht als Block gespeichert** (Format § 10 Punkt 3
+   – Struktur-Dedupe). Bewusst offen gelassen, kein Korrektheitsproblem:
+   Manifeste liegen als Datei in `manifests/`. Gehört in ein Folgeticket.
+0c. **Push lädt immer alle Repo-Dateien neu** (kein Delta). Für kleine Repos
+   unkritisch; bei GiB-Packs verschwendet es WLAN-Zeit. Folgeticket.
 1. **Vollformat `E:` blieb hängen** (23.12.): 109,95 GB (5,4 %) geschrieben, dann
    dauerhaft 0 B/s (Prozess-I/O-Zähler konstant, `DiskWriteBytesPerSec = 0`,
    keine neuen Disk-Events). Abgebrochen, Neustart, **Quickformat erfolgreich**.
@@ -249,47 +293,62 @@ Mock-Daten).
 - Versionierung je Arbeitsschritt dem Umfang anpassen und bestätigen lassen.
 - Dieses `PROJECT.md` nach relevanten Änderungen aktualisieren.
 
-## Übergabe an den nächsten Chat (Stand 23.12., 21:30)
+## Übergabe an den nächsten Chat (Stand 23.12., 21:35)
 
-**Zustand:** GUI steht mit vier Screens-Ständen (Ziele #1, Quellen #3,
-Änderungen #4, Dark Mode #9), alles mit Mock-Daten, **kein Motor**, **kein
-Repo auf `E:`**. `main` == `origin/main`, Arbeitsverzeichnis sauber.
+**Zustand:** Motor **0.1.0** steht (`agent/`, 20 Tests grün, nur
+Standardbibliothek, 3.9 + 3.12), Transport ist **SSH/SFTP** (D6 entschieden),
+`E:\Backup 01` enthält ein echtes Repo mit Snapshot des `Testordner1`.
+GUI **0.5.0** mit aktivem „Sichern". `main` == `origin/main` (Stand vor diesem
+Commit), Arbeitsverzeichnis enthält die neuen Dateien.
 
 **Loslegen im neuen Chat:**
 ```bash
-cd /home/tohan/project_easy_backup/app
+cd /home/tohan/project_easy_backup/agent
+python3 -m unittest discover -s tests -t .     # muss 20 Tests grün sein
+
+cd ../app
 flutter analyze            # muss 0 Issues sein
-flutter test               # muss 152 Tests grün sein
+flutter test               # muss 159 Tests grün sein
 flutter build linux --debug
 ./build/linux/x64/debug/bundle/app   # startet über WSLg auf dem Windows-Desktop
 ```
+- **Echter Lauf (einfachster Weg):**
+  ```bash
+  python3 agent/main.py backup --repo /home/tohan/easy-backup-repo \
+    --source /home/tohan/project_easy_backup/testdata/Testordner1 \
+    --tag testordner1 --remote 'aihq01-server-host:/E:/Backup 01'
+  python3 agent/main.py verify --repo /home/tohan/easy-backup-repo
+  python3 agent/main.py restore --repo /home/tohan/easy-backup-repo \
+    --snapshot <id> --target /tmp/zurueck
+  ```
 - Log beim Start: `> /tmp/easy_backup_app.log 2>&1`; WSLg zeigt
   `libEGL`/`MESA`/`ZINK`-Warnungen – **normal**, kein Fehler.
 - Prozess beenden: `pkill -f 'bundle/app'` (Fenster zumachen geht auch).
 - Daten der App: `~/.config/easy_backup/` → `selection.json` (Ziel, #1),
   `sources.json` (Quellen + Zuordnung, #3), `settings.json`
-  (dunkel/hell, #9). Auf Windows `%APPDATA%\easy_backup\`.
+  (dunkel/hell, #9), **`engine.json`** (Rechner, Zielordner, Repo-Pfad,
+  Motor-Pfad; #5). Auf Windows `%APPDATA%\easy_backup\`.
   Löschen dieser Dateien setzt die App auf die Mock-Daten zurück.
 - **Test-Fallstrick:** In Widget-Tests **kein** `pumpAndSettle`, wenn echte
   Dateien/Assets geladen werden (Fake-Async wird nie fertig) → `pump()`.
-  `EasyBackupApp` nimmt dafür ein `SettingsSink` entgegen; `SourceScreen`
-  nimmt alle Quellen (`SourceSource`, `JobSource`, `TargetSource`,
-  `SourceSink`, `FolderPicker`) als Parameter.
+  `SourceScreen` nimmt alle Quellen und optional `engineStore` +
+  `backupRunner`; ohne sie bleibt „Sichern" wie in #3 deaktiviert.
 - Einziges Fremdpaket: `file_selector ^1.1.0` (nur für den Ordner-Dialog,
-  hinter `FolderPicker` gekapselt).
+  hinter `FolderPicker` gekapselt). **Kein** `pytest`, **kein** `paramiko`.
 
-**Als Nächstes sinnvoll:** **#6** (grafische Diff-Ansicht, GitHub-Stil) – baut
-direkt auf dem Klick-Vergleich aus #4 auf. Alternative
-ohne Hardware: **Etappe 1 des Motors** (`agent/`, nach `docs/format.md`,
-Python 3.12 im `.venv`, nur Standardbibliothek, Tests mit `unittest`).
-
-**Nicht anfassen, bevor #7 durch ist:** `E:` bleibt leer bis nach dem
-Vollformat (24.12. 00:00) und der Freigabe aus #7 – sonst löscht das Format
-ein eventuell angelegtes Repo.
+**Als Nächstes sinnvoll:** (a) **Restore vom Ziel beweisen** – Motor auf
+SOUNDSTATION ablegen (Rückbaubefehl dokumentieren), dort `verify` und `pull`
++ `restore` auf Windows laufen lassen; (b) **#6** grafische Diff-Ansicht auf
+echten Manifesten; (c) **WLAN-Durchsatz** (5 GHz/Kabel) vor dem ersten großen
+Lauf; (d) Manifest-Dedupe (§ 10 Punkt 3) und Delta-Push.
 
 ## Backlog (GitHub Issues)
 
-**Stand 23.12. 21:35: neun Issues – #1, #2, #3, #4 und #9 CLOSED; #5–#8 offen.**
+**Stand 23.12. 21:40: vierzehn Issues – #1, #2, #3, #4 und #9 CLOSED;
+#5–#8 und #10–#14 offen.**
+Neu angelegt am 23.12.: **#10** Durchsatz/Delta-Push, **#11** GUI auf echten
+Repo-Daten, **#12** Restore vom Ziel beweisen, **#13** Manifest als Block,
+**#14** Konzept 3D-Objekte vergleichen.
 
 | # | Titel | Art | Abhängigkeit |
 |---|---|---|---|
@@ -297,15 +356,14 @@ ein eventuell angelegtes Repo.
 | **3** | Flutter-App: Backup-Ordner (Quelle) wählen + Status (Mock) | Code | #1 – **fertig 23.12.** (GUI 0.2.0, Commit `e33e283`, CLOSED) |
 | **4** | Flutter-App: Änderungen anzeigen (alt → neu) je Datei | Code | #3 – **umgesetzt 23.12.** (GUI 0.4.0, Commit `ca5a1f7`, CLOSED) |
 | **2** | Motor wählen: restic / kopia / eigenes Verfahren (D5) | Entscheidung | keine – **fertig 23.12.: eigenes Chunk-Format** (Commit `22c1c77`, CLOSED) |
-| **5** | Erstes echtes Backup auf `E:` (Repo anlegen + Snapshot) – **eigenes Format**, kein `restic init` | Code/System | #7 + #2 |
+| **5** | Erstes echtes Backup auf `E:` (Repo anlegen + Snapshot) | Code/System | #2 **und D6 erledigt** – **Etappe 1 umgesetzt 23.12.** (Motor 0.1.0, GUI 0.5.0); offen bleibt der Nachweis per `verify`/`restore` **auf dem Ziel** |
 | **7** | Harddisk `E:` nach dem Vollformat prüfen und freigeben | Hardware | Nachtlauf 24.12. 00:00 |
-| **6** | Flutter-App: grafische Diff-Ansicht (GitHub-Stil) | Code, Prio 2 | #4 |
+| **6** | Flutter-App: grafische Diff-Ansicht (GitHub-Stil) | Code, Prio 2 | #4 (+ echte Manifeste) |
 | **8** | Konzept: mehrere Geräte auf denselben Stand (D11) | Konzept | nach #2 |
 | **9** | GUI: Dark Mode (Standard dunkel, umschaltbar auf hell) | Code | nach #1/#3 – **fertig 23.12.** (GUI 0.3.0, Commit `fee458f`, CLOSED) |
 
-**Sofort startbar (ohne Hardware):** Etappe 1 des Motors (`agent/`, nach
-`docs/format.md`), #6, #8.
-**Erst nach 24.12. 00:00:** #7, danach #5.
+**Sofort startbar (ohne Hardware):** #6, #8, Manifest-Dedupe, Delta-Push.
+**Erst nach 24.12. 00:00:** #7; danach Wiederaufbau von `E:\Backup 01`.
 
 **Noch kein Issue (bewusst klein, gehört in den Harddisk-Chat):**
 

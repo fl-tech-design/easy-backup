@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import 'data/backup_runner.dart';
 import 'data/diff_file_source.dart';
 import 'data/diff_source.dart';
+import 'data/engine_settings.dart';
 import 'data/folder_picker.dart';
 import 'data/job_source.dart';
 import 'data/selection_store.dart';
@@ -16,9 +18,9 @@ import 'ui/target_screen.dart';
 
 /// GUI-Version. Muss zum Feld `version:` in `pubspec.yaml` passen.
 ///
-/// Getrennte Versionierung: Der Agent hat eine eigene Nummer
-/// (`agent/VERSION`, noch nicht angelegt) – nie dieselbe Nummer für beides.
-const String appVersion = '0.4.0';
+/// Getrennte Versionierung: Der Agent hat eine eigene Nummer (`agent/VERSION`,
+/// derzeit 0.1.0) – nie dieselbe Nummer für beides.
+const String appVersion = '0.5.0';
 
 /// Erscheinungsbild beim ersten Start, solange nichts gespeichert ist.
 const AppThemeMode defaultThemeMode = AppThemeMode.dark;
@@ -174,6 +176,7 @@ class _HomeShellState extends State<HomeShell> {
                 TargetScreen(
                   source: TargetRepository(),
                   selectionSink: SelectionStore(),
+                  engineStore: EngineSettingsStore(),
                 ),
                 SourceScreen(
                   sourceSource: SourceRepository(),
@@ -181,6 +184,8 @@ class _HomeShellState extends State<HomeShell> {
                   targetSource: TargetRepository(),
                   sourceSink: SourceStore(),
                   folderPicker: const FileSelectorFolderPicker(),
+                  engineStore: EngineSettingsStore(),
+                  backupRunner: EngineBackupRunner(),
                 ),
                 ChangeScreen(
                   diffSource: DiffRepository(),

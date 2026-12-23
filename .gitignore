@@ -3,6 +3,9 @@ __pycache__/
 *.py[cod]
 .venv/
 venv/
+
+# Lokale Testdaten des Motors (Ticket #5) – nie ins Repo.
+testdata/
 .pytest_cache/
 
 # --- Flutter / Dart ---

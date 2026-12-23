@@ -64,10 +64,21 @@ Code"** ist eingehalten: die Spezifikation liegt vor der ersten Codezeile.
 inhaltsabhängige Blockgrenzen (`chunking`) sind im Format **reserviert**, aber
 nicht Teil von v1. Tests laufen mit `unittest` (Standard), nicht mit `pytest`.
 
-## D6 · Transport — **offen (Vorschlag SSH/SFTP)**
+## D6 · Transport — **entschieden: SSH/SFTP über das System-OpenSSH** (23.12.2026)
 
-SSH ist vorhanden und gehärtet (key-only). SMB würde eine Freigabe *und* eine
-Firewall-Ausnahme im Profil *Public* brauchen.
+SSH ist vorhanden und gehärtet (key-only). SMB ist **nicht** nutzbar: Port 445
+auf SOUNDSTATION nicht erreichbar, Firewall in allen drei Profilen aktiv, in WSL
+fehlt CIFS.
+
+*Entscheidung:* Die Engine läuft **beim Client** (Python, Standardbibliothek,
+kein SSH-Client im Code), baut das Repo **lokal** auf und überträgt es mit dem
+vorhandenen `sftp`/`ssh` als Unterprozess nach `host:/E:/<Zielordner>`.
+Gemessen (23.12.): **1,9 MB/s** hoch, 2,9 MB/s herunter – das 2,4-GHz-WLAN
+(Signal 60 %) ist der Flaschenhals, nicht die Kompression.
+
+*Begründung:* kein eigenes Netzprotokoll, keine Installation, dasselbe
+gehärtete SSH wie die Administration. `paramiko` wäre ein Paket und damit nach
+D5 ausgeschlossen.
 
 ## D7 · Umfang der Quellen — **offen**
 
