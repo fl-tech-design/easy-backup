@@ -42,3 +42,25 @@ String formatTimestamp(DateTime? time) {
   return '${two(local.day)}.${two(local.month)}.${local.year} '
       '${two(local.hour)}:${two(local.minute)}';
 }
+
+/// Formatiert eine Dauer deutsch, z. B. `11 min 31 s`.
+///
+/// `null` und negative Werte gelten als unbekannt und werden **nicht** als
+/// `0 s` dargestellt.
+String formatDuration(int? milliseconds) {
+  if (milliseconds == null || milliseconds < 0) {
+    return 'unbekannt';
+  }
+  final totalSeconds = (milliseconds / 1000).round();
+  if (totalSeconds < 60) {
+    return '$totalSeconds s';
+  }
+  final minutes = totalSeconds ~/ 60;
+  final seconds = totalSeconds % 60;
+  if (minutes < 60) {
+    return '$minutes min $seconds s';
+  }
+  final hours = minutes ~/ 60;
+  return '$hours h ${minutes % 60} min';
+}
+

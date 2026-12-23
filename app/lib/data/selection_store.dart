@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'config_dir.dart';
+
 /// Merkt sich, welches Backup-Ziel der Nutzer gewählt hat.
 ///
 /// Bewusst **ohne Fremdpaket** (kein `shared_preferences`): eine einzelne
@@ -19,7 +21,6 @@ class SelectionStore implements SelectionSink {
   SelectionStore({File? file}) : file = file ?? defaultFile();
 
   static const String fileName = 'selection.json';
-  static const String _appDirName = 'easy_backup';
 
   /// Ablageort der Auswahl.
   final File file;
@@ -28,39 +29,11 @@ class SelectionStore implements SelectionSink {
   /// * Windows: `%APPDATA%\easy_backup\selection.json`
   /// * Linux/macOS: `$XDG_CONFIG_HOME/easy_backup/…` bzw. `~/.config/easy_backup/…`
   ///
-  /// Fehlen die Umgebungsvariablen, wird das temporäre Verzeichnis genutzt –
-  /// die App stürzt dann nicht ab, die Auswahl überlebt aber keinen
-  /// Systemneustart.
-  static File defaultFile() {
-    final env = Platform.environment;
-    final separator = Platform.pathSeparator;
-
-    if (Platform.isWindows) {
-      final base = env['APPDATA'] ?? env['USERPROFILE'];
-      if (base != null && base.isNotEmpty) {
-        return File('$base$separator$_appDirName$separator$fileName');
-      }
-    } else {
-      final xdg = env['XDG_CONFIG_HOME'];
-      final home = env['HOME'];
-      final String? base;
-      if (xdg != null && xdg.isNotEmpty) {
-        base = xdg;
-      } else if (home != null && home.isNotEmpty) {
-        base = '$home$separator.config';
-      } else {
-        base = null;
-      }
-      if (base != null) {
-        return File('$base$separator$_appDirName$separator$fileName');
-      }
-    }
-
-    return File(
-      '${Directory.systemTemp.path}$separator$_appDirName'
-      '$separator$fileName',
-    );
-  }
+  /// Die Ortslogik liegt in `config_dir.dart`, damit `sources.json`
+  /// (Ticket #3) im selben Verzeichnis landet. Fehlen die Umgebungsvariablen,
+  /// wird das temporäre Verzeichnis genutzt – die App stürzt nicht ab, die
+  /// Ablage überlebt dann aber keinen Systemneustart.
+  static File defaultFile() => configFile(fileName);
 
   @override
   Future<String?> loadSelectedId() async {

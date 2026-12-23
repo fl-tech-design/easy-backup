@@ -34,4 +34,18 @@ void main() {
       );
     });
   });
+  group('formatDuration', () {
+    test('null und negative Werte gelten als unbekannt (nicht 0 s)', () {
+      expect(formatDuration(null), 'unbekannt');
+      expect(formatDuration(-5), 'unbekannt');
+    });
+
+    test('Sekunden, Minuten und Stunden', () {
+      expect(formatDuration(0), '0 s');
+      expect(formatDuration(42000), '42 s');
+      expect(formatDuration(691000), '11 min 31 s');
+      expect(formatDuration(3600000), '1 h 0 min');
+      expect(formatDuration(5400000), '1 h 30 min');
+    });
+  });
 }

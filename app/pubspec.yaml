@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 0.1.0
+version: 0.2.0
 
 environment:
   sdk: ^3.13.7
@@ -30,6 +30,9 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  # Ordner-Dialog für Windows + Linux (Ticket #3). Erstes und einziges
+  # Fremdpaket im Projekt: offiziell von flutter.dev, keine zenity-Abhängigkeit.
+  file_selector: ^1.1.0
 
 dev_dependencies:
   flutter_test:
@@ -56,6 +59,8 @@ flutter:
   # Mock-Daten nach docs/api.md (Aufbau identisch zu den Live-Antworten).
   assets:
     - assets/mock/targets.json
+    - assets/mock/sources.json
+    - assets/mock/jobs.json
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

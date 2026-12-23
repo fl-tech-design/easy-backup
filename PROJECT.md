@@ -3,8 +3,10 @@
 > **Einstiegspunkt für neue Chats.** Der Agent hält diese Datei bei jeder
 > Änderung aktuell (Stand, Versionen, Probleme, Issues). Wer hier neu einsteigt:
 > erst diese Datei lesen, dann loslegen – der Rest des Repos muss nur bei Bedarf
-> nachgeschaut werden. Stand: 2026-12-23, 19:45 (Ticket #2 abgeschlossen:
-> **eigenes Chunk-Format**, Spezifikation `docs/format.md` v1, Issue #2 CLOSED).
+> nachgeschaut werden. Stand: 2026-12-23, 19:15 (Ticket #3 im Code fertig:
+> **Quellen-Screen** mit Ziel-Zuordnung und Status-Karte, GUI **0.2.0**;
+> Issue #3 noch offen). Davor: Ticket #2 – **eigenes Chunk-Format**,
+> Spezifikation `docs/format.md` v1, Issue #2 CLOSED.
 
 ## Versionen (getrennt!)
 
@@ -12,7 +14,7 @@
 |---|---|---|
 | **Agent** (Backend/CLI) | **0.1.0 geplant** (noch nicht angelegt) | `agent/VERSION` + Konstante in `agent/main.py` |
 | **Repo-Format** | **1** | `format_version` in `repo.json` – Spezifikation `docs/format.md` |
-| **GUI** (Flutter) | **0.1.0** | `app/pubspec.yaml` + `appVersion` in `app/lib/main.dart` |
+| **GUI** (Flutter) | **0.2.0** | `app/pubspec.yaml` + `appVersion` in `app/lib/main.dart` |
 
 Regel: **Jede Änderung an einer Komponente = eigener Versions-Bump**, nie
 dieselbe Nummer für Agent und GUI. Bump wird vor dem Build per Button bestätigt.
@@ -108,9 +110,33 @@ Mock-Daten).
 - **Auswahl-Ablage (eigene JSON-Datei, keine DB, kein `shared_preferences`):**
   Linux `~/.config/easy_backup/selection.json`, Windows
   `%APPDATA%\easy_backup\selection.json`, Inhalt `{"target_id":…,"saved_at":…}`.
-- **Mock-Daten:** `app/assets/mock/targets.json` mit `budisc` (NTFS,
-  `uninitialized`) und `tera-t2` (FAT32, `readonly`). Nur diese eine Datei –
-  `health.json`/`sources.json`/`jobs.json` aus `docs/api.md` folgen mit #3/#4.
+- **Ticket #3 im Code fertig (23.12., GUI 0.2.0, Issue noch offen):**
+  Screen „Quellen" mit Anlegen, Ziel-Zuordnung und Status-Karte.
+  * `lib/models/source.dart` (`Source`, `SourceKind` local/remote, `toJson`,
+    `suggestId` aus dem Pfad), `lib/models/job.dart` (`Job`, `JobMode`,
+    `JobState`, `JobResult`), `lib/models/source_status.dart`
+    (`SourceStatus.fromJobs` = neuester Job je Quelle).
+  * `lib/data/source_source.dart`, `job_source.dart` (Mock-Loader, Muster wie
+    `target_source.dart`), `source_store.dart` (`sources.json` im
+    Config-Verzeichnis, atomar), `folder_picker.dart`, `config_dir.dart`
+    (Ortslogik, jetzt auch von `SelectionStore` genutzt).
+  * `lib/ui/source_screen.dart`: Zustände lädt/Fehler/leer/geladen, Status-Karte
+    (letzter Snapshot, +neu/geändert/−gelöscht, Dauer, Bytes), Warnung bei
+    „nicht zugeordnet", „Trockenlauf"/„Sichern" **deaktiviert** mit Tooltip
+    „Motor noch nicht angebunden", Dialog mit Ordner-Dialog **oder** Pfad,
+    doppelte Pfade werden abgelehnt.
+  * `main.dart`: `HomeShell` mit **Navigationsschiene „Ziele · Quellen"**
+    (`IndexedStack`, beide Screens bleiben geladen).
+  * **Erstes Fremdpaket im Projekt:** `file_selector ^1.1.0` (offiziell von
+    flutter.dev, Windows + Linux nativ, kein `zenity`) – Entscheidung des
+    Nutzers am 23.12. Mock-Daten: `app/assets/mock/sources.json` (3 Quellen,
+    `wsl-home` ohne Ziel) und `jobs.json` (1 Sicherung `done`, 1 Trockenlauf
+    `done`, 1 Lauf `failed` mit `TARGET_FULL`).
+  * **Prüfstand 23.12.:** `flutter analyze` 0 Issues · `flutter test` **94
+    grün** · `flutter build linux --debug` erfolgreich.
+- **Mock-Daten:** `targets.json` (`budisc`, `tera-t2`), **`sources.json`**
+  (3 Quellen) und **`jobs.json`** (3 Läufe) – alle im Aufbau identisch zu den
+  Live-Antworten aus `docs/api.md`. Es fehlt nur noch `health.json`.
 - `agent/` ist weiterhin nicht angelegt und erst nach D5/D6 nötig.
 - **Remote existiert**: `origin` = `fl-tech-design/easy-backup`, **public**.
 - **Kein Repository auf `E:`** – Volume leer, byte-identisch seit dem
@@ -168,12 +194,13 @@ Mock-Daten).
 
 ## Backlog (GitHub Issues)
 
-**Stand 23.12. 19:45: acht Issues – #1 und #2 CLOSED, sechs offen.**
+**Stand 23.12. 19:15: acht Issues – #1 und #2 CLOSED; #3 im Code fertig
+(GUI 0.2.0), noch offen; sechs Issues offen.**
 
 | # | Titel | Art | Abhängigkeit |
 |---|---|---|---|
 | **1** | Flutter-App: Gerüst + Start-Screen „Backup-Ziel wählen" (Mock) | Code | keine – **Einstieg**, fertig 23.12. (CLOSED) |
-| **3** | Flutter-App: Backup-Ordner (Quelle) wählen + Status (Mock) | Code | #1 |
+| **3** | Flutter-App: Backup-Ordner (Quelle) wählen + Status (Mock) | Code | #1 – **fertig 23.12. im Code** (GUI 0.2.0), Issue noch offen |
 | **4** | Flutter-App: Änderungen anzeigen (alt → neu) je Datei | Code | #3 |
 | **2** | Motor wählen: restic / kopia / eigenes Verfahren (D5) | Entscheidung | keine – **fertig 23.12.: eigenes Chunk-Format** (Commit `22c1c77`, CLOSED) |
 | **5** | Erstes echtes Backup auf `E:` (Repo anlegen + Snapshot) – **eigenes Format**, kein `restic init` | Code/System | #7 + #2 |
@@ -182,7 +209,7 @@ Mock-Daten).
 | **8** | Konzept: mehrere Geräte auf denselben Stand (D11) | Konzept | nach #2 |
 
 **Sofort startbar (ohne Hardware):** Etappe 1 des Motors (`agent/`, nach
-`docs/format.md`), #3, #4, #8.
+`docs/format.md`), #4, #6, #8.
 **Erst nach 24.12. 00:00:** #7, danach #5.
 
 **Noch kein Issue (bewusst klein, gehört in den Harddisk-Chat):**

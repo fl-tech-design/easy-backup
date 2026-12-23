@@ -1,0 +1,41 @@
+[
+  {
+    "id": "k-backup",
+    "label": "K:\\BACKUP",
+    "kind": "local",
+    "origin": {
+      "host": "SOUNDSTATION",
+      "path": "K:\\BACKUP"
+    },
+    "target_id": "budisc",
+    "enabled": true,
+    "last_snapshot_id": "a1b2c3d4",
+    "last_run_at": "2026-12-24T02:41:31Z"
+  },
+  {
+    "id": "k-ai-hq",
+    "label": "K:\\ai-hq",
+    "kind": "local",
+    "origin": {
+      "host": "SOUNDSTATION",
+      "path": "K:\\ai-hq"
+    },
+    "target_id": "budisc",
+    "enabled": true,
+    "last_snapshot_id": null,
+    "last_run_at": "2026-12-24T02:48:31Z"
+  },
+  {
+    "id": "wsl-home",
+    "label": "home (renderstation)",
+    "kind": "remote",
+    "origin": {
+      "host": "renderstation",
+      "path": "/home/tohan"
+    },
+    "target_id": null,
+    "enabled": true,
+    "last_snapshot_id": null,
+    "last_run_at": null
+  }
+]
