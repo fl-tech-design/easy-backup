@@ -3,14 +3,14 @@
 > **Einstiegspunkt für neue Chats.** Der Agent hält diese Datei bei jeder
 > Änderung aktuell (Stand, Versionen, Probleme, Issues). Wer hier neu einsteigt:
 > erst diese Datei lesen, dann loslegen – der Rest des Repos muss nur bei Bedarf
-> nachgeschaut werden. Stand: 2026-12-23, 18:15 (Ticket-Plan steht).
+> nachgeschaut werden. Stand: 2026-12-23, 18:10 (Ticket #1 umgesetzt, Abnahme offen).
 
 ## Versionen (getrennt!)
 
 | Komponente | Version | Ort |
 |---|---|---|
 | **Agent** (Backend/CLI) | **–** (noch nicht angelegt) | geplant: `agent/VERSION` + Konstante in `agent/main.py` |
-| **GUI** (Flutter) | **–** (noch nicht angelegt) | geplant: `app/pubspec.yaml` |
+| **GUI** (Flutter) | **0.1.0** | `app/pubspec.yaml` + `appVersion` in `app/lib/main.dart` |
 
 Regel: **Jede Änderung an einer Komponente = eigener Versions-Bump**, nie
 dieselbe Nummer für Agent und GUI. Bump wird vor dem Build per Button bestätigt.
@@ -81,8 +81,22 @@ Mock-Daten).
 - **`docs/api.md` liegt als Entwurf** – API-Vertrag v1, motor-neutral: Objekte,
   Endpunkte, Fehlercodes, Mock-Daten. Bewusst **nicht** entschieden: Port,
   Authentifizierung, Agent-vs.-direkter-Motor.
-- **Kein Code**: `app/` (Flutter) ist **nicht angelegt** – Ticket #1 ist der
-  Einstieg. Ein `agent/` ist optional und erst nach D5/D6 nötig.
+- **Ticket #1 umgesetzt (23.12. 18:07), Abnahme offen:** `app/` ist ein
+  Flutter-Projekt (0.1.0, Linux + Windows) mit Start-Screen „Backup-Ziel
+  wählen" auf Mock-Daten – keine Fremdpakete. `flutter analyze`: 0 Issues,
+  `flutter test`: 36 grün, `flutter build linux --debug` erfolgreich.
+- **GUI-Aufbau (Ticket #1):** `lib/models/target.dart` (Target + `TargetStatus`,
+  alle Felder aus `docs/api.md`), `lib/data/target_source.dart`
+  (`TargetSource`-Schnittstelle + Mock-Repository), `lib/data/selection_store.dart`
+  (`SelectionSink` + JSON-Datei, atomar geschrieben), `lib/ui/target_screen.dart`
+  (Zustände lädt/Fehler/leer/geladen), `lib/util/format.dart`.
+- **Auswahl-Ablage (eigene JSON-Datei, keine DB, kein `shared_preferences`):**
+  Linux `~/.config/easy_backup/selection.json`, Windows
+  `%APPDATA%\easy_backup\selection.json`, Inhalt `{"target_id":…,"saved_at":…}`.
+- **Mock-Daten:** `app/assets/mock/targets.json` mit `budisc` (NTFS,
+  `uninitialized`) und `tera-t2` (FAT32, `readonly`). Nur diese eine Datei –
+  `health.json`/`sources.json`/`jobs.json` aus `docs/api.md` folgen mit #3/#4.
+- `agent/` ist weiterhin nicht angelegt und erst nach D5/D6 nötig.
 - **Remote existiert**: `origin` = `fl-tech-design/easy-backup`, **public**.
 - **Kein Repository auf `E:`** – Volume leer, byte-identisch seit dem
   Quickformat 13:38.
@@ -143,7 +157,7 @@ Mock-Daten).
 
 | # | Titel | Art | Abhängigkeit |
 |---|---|---|---|
-| **1** | Flutter-App: Gerüst + Start-Screen „Backup-Ziel wählen" (Mock) | Code | keine – **Einstieg** |
+| **1** | Flutter-App: Gerüst + Start-Screen „Backup-Ziel wählen" (Mock) | Code | keine – **Einstieg**, umgesetzt 23.12., Abnahme offen |
 | **3** | Flutter-App: Backup-Ordner (Quelle) wählen + Status (Mock) | Code | #1 |
 | **4** | Flutter-App: Änderungen anzeigen (alt → neu) je Datei | Code | #3 |
 | **2** | Motor wählen: restic / kopia / eigenes Verfahren (D5) | Entscheidung | keine |

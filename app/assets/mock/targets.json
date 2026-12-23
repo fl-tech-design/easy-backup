@@ -1,0 +1,28 @@
+[
+  {
+    "id": "budisc",
+    "label": "BUDISC (E:)",
+    "host": "SOUNDSTATION",
+    "mount": "E:\\",
+    "filesystem": "NTFS",
+    "size_bytes": 2000397791232,
+    "free_bytes": 2000227909632,
+    "encrypted": null,
+    "repo_present": false,
+    "status": "uninitialized",
+    "checked_at": "2026-12-23T16:09:00Z"
+  },
+  {
+    "id": "tera-t2",
+    "label": "4 TERA T2 (L:)",
+    "host": "SOUNDSTATION",
+    "mount": "L:\\",
+    "filesystem": "FAT32",
+    "size_bytes": 956703965184,
+    "free_bytes": 214748364800,
+    "encrypted": false,
+    "repo_present": false,
+    "status": "readonly",
+    "checked_at": "2026-12-23T16:09:00Z"
+  }
+]
