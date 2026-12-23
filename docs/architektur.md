@@ -19,7 +19,7 @@
 
 | Schicht | Aufgabe | Stand |
 |---|---|---|
-| Transport | Bytes von Quelle zu Ziel | SSH/SFTP (vorhanden, key-only) · SMB (bräuchte Freigabe + Firewall) **(offen – D6)** |
+| Transport | Bytes von Quelle zu Ziel | SSH/SFTP (vorhanden, key-only) · SMB (bräuchte Freigabe + Firewall) **(entschieden – D6: SSH/SFTP)** |
 | Motor | Snapshots, Dedupe, Historie, Restore | **eigenes Chunk-Format** – Python 3.12 im `.venv`, nur Standardbibliothek (**entschieden – D5**; Spezifikation: `docs/format.md`) |
 | Katalog | „was wurde wann gesichert, was hat sich geändert" | Snapshot + Manifest + Index des Motors, dazu eigene JSON-Registry |
 | Agent/API | Befehle vom Client annehmen, Jobs ausführen, Status liefern | CLI zuerst (Python, Standardbibliothek); FastAPI-Agent erst, wenn er wirklich gebraucht wird **(offen)** |

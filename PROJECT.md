@@ -74,7 +74,7 @@ Windows-Dienste. Gesichert wird nur, was ausgelöst wird.
 | Schicht | Stand |
 |---|---|
 | Transport | **SSH/SFTP über System-OpenSSH** (D6 entschieden, 23.12.): Engine im Client, Repo lokal aufbauen, dann `sftp`-Push auf `host:/E:/<Zielordner>` |
-| Motor | **eigenes Chunk-Format, umgesetzt in `agent/` 0.1.0** – 1-MiB-Blöcke, SHA-256, Dedupe, `zlib`, Packs, SQLite-Index (D5, `docs/format.md` v1) |
+| Motor | **eigenes Chunk-Format, umgesetzt in `agent/` 0.2.0** – 1-MiB-Blöcke, SHA-256, Dedupe, `zlib`, Packs, SQLite-Index (D5, `docs/format.md` v1) |
 | Repo | `E:\Backup 01` auf SOUNDSTATION (`format_version: 1`, `enc: none` reserviert) |
 | Katalog | Snapshot/Manifest/Index des Motors → `catalog.json` für die GUI (noch nicht gebaut) |
 | Frontend | **Flutter-Desktop** (Windows + Linux), entschieden als D4 – kein Web |
@@ -136,9 +136,10 @@ Mock-Daten).
     des Repos (`repo.json`, `packs/`, `index/`, `snapshots/`, `manifests/`,
     `logs/`) + `verify` als Gegenprobe; Anzahl der Generationen → **D9 offen**.
   * **Grenzen (im Konzept benannt):** kein Text-Merge · ein Schreiber gleichzeitig ·
-    1,9/2,9 MB/s → 120 GB ≈ 11–17 h je Richtung, ohne Delta-Push (#10) immer das
-    ganze Repo · kein selektives Block-Holen · FAT32-`mtime` unzuverlässig, Hashes
-    entscheiden · **Mobilgeräte offen (Frage 4 des Tickets)** · `enc: none`.
+    1,9/2,9 MB/s → 120 GB ≈ 11–17 h je Richtung, **Delta-Push seit Motor 0.2.0
+    vorhanden** (#10 Schritt 3) · kein selektives Block-Holen · FAT32-`mtime`
+    unzuverlässig, Hashes entscheiden · **Mobilgeräte offen (Frage 4 des
+    Tickets)** · `enc: none`.
   * **Code fehlt:** Drei-Wege-Vergleich, Konfliktkopie, Geräte-Zustand „letzter
     gemeinsamer Snapshot" → eigenes Ticket, **noch nicht angelegt**.
 - **Ticket #6, grafische Diff-Ansicht (23.12., GUI 0.6.0, Commit `d8fbc80`,
@@ -409,15 +410,14 @@ Ziel), #13 (Manifest als Block), #14 (3D-Konzept), #10 (Durchsatz/Delta-Push).
 - Versionierung je Arbeitsschritt dem Umfang anpassen und bestätigen lassen.
 - Dieses `PROJECT.md` nach relevanten Änderungen aktualisieren.
 
-## Übergabe an den nächsten Chat (Stand 23.12., 21:30)
+## Übergabe an den nächsten Chat (Stand 23.12., 23:59)
 
 **Zustand:** Motor **0.2.0** steht (`agent/`, 39 Tests grün, nur
 Standardbibliothek, 3.9 + 3.12), Transport ist **SSH/SFTP** (D6 entschieden)
 mit **Delta-Push** (#10 Schritt 3),
 `E:\Backup 01` enthält ein echtes Repo mit Snapshot des `Testordner1`.
 GUI **0.6.0** mit aktivem „Sichern" und zwei-spaltiger Diff-Ansicht (#6).
-`main` == `origin/main` (Stand vor diesem Commit), Arbeitsverzeichnis enthält
-die neuen Dateien.
+`main` == `origin/main` (Commit `5dbf285`, Delta-Push), Arbeitsverzeichnis sauber.
 
 **Loslegen im neuen Chat:**
 ```bash

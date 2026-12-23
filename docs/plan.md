@@ -57,8 +57,8 @@ existiert, `verify` meldet ein leeres, gültiges Repo.
 
 **Ergebnis:** Staging-Repo `/home/tohan/easy-backup-repo` (Client) angelegt,
 `sftp`-Push nach **`E:\Backup 01`** (SOUNDSTATION). `verify` auf dem leeren Repo
-grün. `.venv` (Python 3.12.3) im Projektordner, `unittest` dort **20/20 grün** →
-Abnahmekriterium „nur Standardbibliothek" belegt.
+grün. `.venv` (Python 3.12.3) im Projektordner, `unittest` dort **20/20 grün**
+(Stand S1; heute **39/39**) → Abnahmekriterium „nur Standardbibliothek" belegt.
 
 **Voraussetzung Vollformat:** bewusst **nicht** eingehalten – der Nutzer hat am
 23.12. entschieden, sofort auf `E:` zu testen; der Nachtlauf 24.12. 00:00 löscht

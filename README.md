@@ -8,9 +8,9 @@ Auto-Backup: gesichert wird, was bewusst ausgelöst wird.
 | | |
 |---|---|
 | Arbeitstitel | **Easy Backup** |
-| Stand | 2026-12-23 (D5 entschieden, Repo-Format spezifiziert) |
+| Stand | 2026-12-23, 23:59 (Motor **0.2.0** mit Delta-Push, GUI **0.6.0**) |
 | Remote-Repo | **fl-tech-design/easy-backup** (public, `origin/main`) |
-| Status | App-Gerüst steht (Ticket #1) · Motor entschieden (D5) · `docs/format.md` v1 liegt vor |
+| Status | Motor 0.2.0: eigenes Chunk-Format + SSH/SFTP-Transport mit Delta-Push, 39 Tests grün · GUI 0.6.0: Ziel → Quellen → Änderungen mit Diff-Ansicht · Issues #1–#6, #8, #9 CLOSED · offen: #7 (Harddisk nach Vollformat), #10 (Durchsatz-Messung), #11–#14 |
 
 ## Warum ein eigenes Projekt
 

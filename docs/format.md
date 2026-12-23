@@ -44,8 +44,9 @@ zusätzlichen Platz, nicht 3 GB.
 
 Alle Pfade sind **relativ zum Repo-Wurzelverzeichnis**. Dadurch ist das Format
 unabhängig davon, ob das Repo als `E:\backup-repo` (Windows) oder über einen
-Mount/Pfad von Linux aus angesprochen wird – die Frage **D6 (Transport)** bleibt
-damit offen und blockiert das Format nicht.
+Mount/Pfad von Linux aus angesprochen wird – das Format ist **transportneutral**;
+**D6 (Transport)** ist inzwischen **entschieden** (SSH/SFTP,
+`docs/entscheidungen.md`) und ändert am Format nichts.
 
 ```
 <repo>/
@@ -449,8 +450,9 @@ Bewusst **nicht** enthalten – jedes davon wäre ein eigenes Ticket:
 
 - **Verschlüsselung** – Feld `enc` ist reserviert, Einbau später ohne Bruch.
 - **Inhaltsabhängige Blockgrenzen (CDC)** – als v2 über `chunking` vorgesehen.
-- **Netzwerk/Transport** – wie die Bytes auf das Ziel kommen, ist **D6**; das
-  Format ist transportneutral (§ 3).
+- **Netzwerk/Transport** – wie die Bytes auf das Ziel kommen, regelt **D6**
+  (entschieden: SSH/SFTP, `docs/entscheidungen.md`); das Format selbst ist
+  transportneutral (§ 3).
 - **Mehrere gleichzeitig schreibende Clients** – v1 hat eine Sperrdatei.
 - **Kompression mit zstd** – wäre ein Paket, v1 bleibt bei `zlib` (Standard).
 - **Paralleles Schreiben in mehrere Packs** – v1 schreibt sequenziell.
@@ -500,7 +502,7 @@ bekommen, ohne dass sich das Format ändert. Umgekehrt gilt: Steigt
 
 | Punkt | Warum hier offen | Wo es entschieden wird |
 |---|---|---|
-| **D6** Transport/Wo läuft der Motor | Format ist transportneutral (§ 3) | eigenes Ticket nach D5 |
+| **D6** Transport/Wo läuft der Motor | Format ist transportneutral (§ 3) | **entschieden:** SSH/SFTP, Motor im Client (`docs/entscheidungen.md`) |
 | **D7** Umfang der Quellen | `filter.include/exclude` ist vorbereitet | D7 |
 | **D9** Retention-Policy | Mechanik steht (§ 14), Zahlen fehlen | D9 |
 | **D10** Was nicht gesichert wird | `filter.exclude` ist vorbereitet | D10 |
