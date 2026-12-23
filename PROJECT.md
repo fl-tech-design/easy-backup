@@ -207,6 +207,44 @@ Mock-Daten).
 - Versionierung je Arbeitsschritt dem Umfang anpassen und bestätigen lassen.
 - Dieses `PROJECT.md` nach relevanten Änderungen aktualisieren.
 
+## Übergabe an den nächsten Chat (Stand 23.12., 20:00)
+
+**Zustand:** GUI steht mit drei Screens-Ständen (Ziele #1, Quellen #3,
+Dark Mode #9), alles mit Mock-Daten, **kein Motor**, **kein Repo auf `E:`**.
+`main` == `origin/main`, Arbeitsverzeichnis sauber.
+
+**Loslegen im neuen Chat:**
+```bash
+cd /home/tohan/project_easy_backup/app
+flutter analyze            # muss 0 Issues sein
+flutter test               # muss 110 Tests grün sein
+flutter build linux --debug
+./build/linux/x64/debug/bundle/app   # startet über WSLg auf dem Windows-Desktop
+```
+- Log beim Start: `> /tmp/easy_backup_app.log 2>&1`; WSLg zeigt
+  `libEGL`/`MESA`/`ZINK`-Warnungen – **normal**, kein Fehler.
+- Prozess beenden: `pkill -f 'bundle/app'` (Fenster zumachen geht auch).
+- Daten der App: `~/.config/easy_backup/` → `selection.json` (Ziel, #1),
+  `sources.json` (Quellen + Zuordnung, #3), `settings.json`
+  (dunkel/hell, #9). Auf Windows `%APPDATA%\easy_backup\`.
+  Löschen dieser Dateien setzt die App auf die Mock-Daten zurück.
+- **Test-Fallstrick:** In Widget-Tests **kein** `pumpAndSettle`, wenn echte
+  Dateien/Assets geladen werden (Fake-Async wird nie fertig) → `pump()`.
+  `EasyBackupApp` nimmt dafür ein `SettingsSink` entgegen; `SourceScreen`
+  nimmt alle Quellen (`SourceSource`, `JobSource`, `TargetSource`,
+  `SourceSink`, `FolderPicker`) als Parameter.
+- Einziges Fremdpaket: `file_selector ^1.1.0` (nur für den Ordner-Dialog,
+  hinter `FolderPicker` gekapselt).
+
+**Als Nächstes sinnvoll:** **#4** (Änderungen alt → neu je Datei, Mock) –
+baut direkt auf #3 auf; danach **#6** (grafische Diff-Ansicht). Alternative
+ohne Hardware: **Etappe 1 des Motors** (`agent/`, nach `docs/format.md`,
+Python 3.12 im `.venv`, nur Standardbibliothek, Tests mit `unittest`).
+
+**Nicht anfassen, bevor #7 durch ist:** `E:` bleibt leer bis nach dem
+Vollformat (24.12. 00:00) und der Freigabe aus #7 – sonst löscht das Format
+ein eventuell angelegtes Repo.
+
 ## Backlog (GitHub Issues)
 
 **Stand 23.12. 19:50: neun Issues – #1, #2, #3 und #9 CLOSED; #4–#8 offen.**
