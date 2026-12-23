@@ -3,10 +3,11 @@
 > **Einstiegspunkt für neue Chats.** Der Agent hält diese Datei bei jeder
 > Änderung aktuell (Stand, Versionen, Probleme, Issues). Wer hier neu einsteigt:
 > erst diese Datei lesen, dann loslegen – der Rest des Repos muss nur bei Bedarf
-> nachgeschaut werden. Stand: 2026-12-23, 19:45 (**Dark Mode**: Standard dunkel,
-> umschaltbar auf hell, GUI **0.3.0**, Issue #9 noch offen). Davor: Ticket #3 –
-> Quellen-Screen mit Ziel-Zuordnung + Status (Issue #3 CLOSED,
-> Commit `e33e283`); Ticket #2 – eigenes Chunk-Format (`docs/format.md` v1).
+> nachgeschaut werden. Stand: 2026-12-23, 19:50 (**Dark Mode**: Standard dunkel,
+> umschaltbar auf hell, GUI **0.3.0**, Issue #9 CLOSED, Commit `fee458f`).
+> Davor: Ticket #3 – Quellen-Screen mit Ziel-Zuordnung + Status (Issue #3
+> CLOSED, Commit `e33e283`); Ticket #2 – eigenes Chunk-Format
+> (`docs/format.md` v1).
 
 ## Versionen (getrennt!)
 
@@ -112,7 +113,8 @@ Mock-Daten).
   `%APPDATA%\easy_backup\selection.json`, Inhalt `{"target_id":…,"saved_at":…}`.
   Im selben Ordner liegen `sources.json` (Quellen + Zuordnung, #3) und
   `settings.json` (Erscheinungsbild, #9).
-- **Dark Mode (23.12., GUI 0.3.0, Issue #9):** Die App startet **dunkel**
+- **Dark Mode (23.12., GUI 0.3.0, Issue #9 CLOSED, Commit `fee458f`):** Die App
+  startet **dunkel**
   (`darkTheme` + `themeMode`, bewusst **kein** `system`-Modus). Umschalter
   unten in der Navigationsschiene (Mond/Sonne, Tooltip „Hell umschalten" /
   „Dunkel umschalten"); die Wahl liegt in `settings.json`
@@ -207,8 +209,7 @@ Mock-Daten).
 
 ## Backlog (GitHub Issues)
 
-**Stand 23.12. 19:45: neun Issues – #1, #2 und #3 CLOSED; fünf offen
-(#4–#8); #9 (Dark Mode) im Code fertig, noch offen.**
+**Stand 23.12. 19:50: neun Issues – #1, #2, #3 und #9 CLOSED; #4–#8 offen.**
 
 | # | Titel | Art | Abhängigkeit |
 |---|---|---|---|
@@ -220,7 +221,7 @@ Mock-Daten).
 | **7** | Harddisk `E:` nach dem Vollformat prüfen und freigeben | Hardware | Nachtlauf 24.12. 00:00 |
 | **6** | Flutter-App: grafische Diff-Ansicht (GitHub-Stil) | Code, Prio 2 | #4 |
 | **8** | Konzept: mehrere Geräte auf denselben Stand (D11) | Konzept | nach #2 |
-| **9** | GUI: Dark Mode (Standard dunkel, umschaltbar auf hell) | Code | nach #1/#3 – **im Code fertig 23.12.** (GUI 0.3.0), Issue noch offen |
+| **9** | GUI: Dark Mode (Standard dunkel, umschaltbar auf hell) | Code | nach #1/#3 – **fertig 23.12.** (GUI 0.3.0, Commit `fee458f`, CLOSED) |
 
 **Sofort startbar (ohne Hardware):** Etappe 1 des Motors (`agent/`, nach
 `docs/format.md`), #4, #6, #8.
