@@ -62,7 +62,8 @@ entschieden: **Flutter, keine Web-GUI**. Der Motor entsteht in `agent/`
 1. Motor bauen (`agent/`, Etappe 1 nach `docs/format.md`), Repo auf `E:` +
    erstes Backup (#5), sobald die Platte freigegeben ist (#7).
 2. Quellen (#3) und Änderungen (#4) in der App – mit Mock-Daten.
-3. Sync-Konzept mehrerer Geräte (#8), grafische Diff-Ansicht im GUI (#6).
+3. Sync mehrerer Geräte – **Konzept liegt vor** (D11 entschieden, #8), der Code
+   fehlt noch; grafische Diff-Ansicht im GUI (#6, fertig in 0.6.0).
 
 ## Verwandte Dokumente (außerhalb des Repos)
 

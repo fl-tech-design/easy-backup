@@ -101,9 +101,49 @@ Wie viele Snapshots bleiben? Vorschlag: letzte 10 + 6 monatliche.
 Vorschlag: Systemordner (`C:\Windows`, `Program Files`), `$RECYCLE.BIN`,
 `System Volume Information`, Browser-Caches, VM-Images.
 
-## D11 · Mehrere Geräte auf demselben Stand — **offen**
+## D11 · Mehrere Geräte auf demselben Stand — **entschieden: bidirektional mit Original-Knoten** (23.12.2026)
 
-Wunsch: ein Datensatz (~120 GB) gleich auf allen Geräten, ohne dass jedes Gerät
-alles lokal hält. *Zu klären:* zentrales Manifest mit Prüfsummen oder
-Verteilung der Dateien selbst; Konfliktfall (zwei Geräte, zwei Änderungen);
-Mobilgeräte. Bearbeitung: **Issue #8**.
+Wunsch: ein Datensatz (~120 GB) auf allen Geräten gleich, und **jedes Gerät darf
+seine Dateien bearbeiten** (nicht nur holen). SOUNDSTATION bleibt das
+**Original**; zusätzlich wird das Repo **wöchentlich offline** auf eine externe
+Platte kopiert. Bearbeitung: **Issue #8**, Beschreibung in
+`docs/architektur.md` → „Mehrere Geräte auf demselben Stand".
+
+*Entscheidung:* Abgleich **nur auf Auslösung** (D3 unverändert) per SSH/SFTP
+(D6) gegen das Repo auf `E:`. Verglichen wird **dreiseitig**: `base` (Manifest
+des letzten gemeinsamen Stands, über `parent` erreichbar) · `lokal` (Scan des
+Geräts) · `original` (Hub-Stand) – über die vorhandenen Prüfsummen (Datei-Hash
+`h`, Block-IDs; `docs/format.md` § 10/§ 11). Jedes Gerät sichert unter eigenem
+`tag`; geschrieben wird nur **nacheinander** (Sperrdatei, Format § 16).
+
+**Konfliktregel „nichts überschreiben":** Haben beide Seiten denselben Pfad
+unterschiedlich geändert – oder löscht eine Seite, während die andere ändert –
+bleibt der **Original-Stand** im Pfad stehen. Die **Geräte-Fassung** wird
+daneben als `name (Konflikt <gerät> <JJJJ-MM-TT HHMM>).<endung>` abgelegt und
+beim nächsten Lauf mitgesichert. Beide Fassungen liegen im Repo, nichts
+verschwindet automatisch.
+
+*Begründung:* Reines Holen (Hub-only) deckt den Wunsch nicht ab, weil auf den
+Arbeitsplätzen bearbeitet wird. Die Prüfsummen des Formats beantworten „ist das
+dieselbe Datei?" und „wer ist veraltet" bereits – es fehlt nur die Regel für den
+Fall, dass **beide** geändert haben. „Nichts überschreiben" ist die einzige
+Variante **ohne Datenverlust** und ohne Automatik: mtime ist auf FAT32 und über
+Zeitzonen hinweg unzuverlässig (2-Sekunden-Auflösung, lokale Zeit), „neuester
+gewinnt" könnte still Arbeit verwerfen. Die Konfliktkopie liegt im selben
+Ordner → sie wird ohne Zusatzmechanik gesichert und in der GUI sichtbar.
+
+*Verworfen:*
+- **Hub-only (Geräte holen nur)** – der Nutzer bearbeitet Dateien auch auf den
+  Arbeitsplätzen.
+- **„Neuester Stand gewinnt" (mtime)** – einfach, aber mtime ist zwischen FAT32,
+  NTFS und Linux kein verlässlicher Vergleich; stiller Verlust möglich.
+- **„SOUNDSTATION gewinnt" ohne Kopie** – überschreibt Arbeit des Geräts.
+- **Automatischer Peer-to-Peer-Sync (Syncthing-artig)** – kein Hintergrund-Dienst
+  (D3) und kein zweiter Zustandsspeicher neben dem Repo.
+
+*Folgen:* **Kein Formatbruch** – alles läuft über Manifeste und das bestehende
+Repo; „mehrere Clients" heißt hier *nacheinander*, wie in Format § 16
+vorgesehen. Neuer Code (Drei-Wege-Vergleich, Konfliktkopie, Geräte-Zustand
+„letzter gemeinsamer Snapshot") gehört in ein **eigenes Ticket**; #8 selbst
+bleibt Doku. Offen in diesem Eintrag: **Frage 4** (Mobilgeräte – nur holen oder
+auch schreiben?) und die Aufbewahrung der Offline-Kopie (**D9**).
