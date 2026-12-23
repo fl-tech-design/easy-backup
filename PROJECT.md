@@ -1,0 +1,134 @@
+# Project Brain – Easy Backup
+
+> **Einstiegspunkt für neue Chats.** Der Agent hält diese Datei bei jeder
+> Änderung aktuell (Stand, Versionen, Probleme, Issues). Wer hier neu einsteigt:
+> erst diese Datei lesen, dann loslegen – der Rest des Repos muss nur bei Bedarf
+> nachgeschaut werden. Stand: 2026-12-23.
+
+## Versionen (getrennt!)
+
+| Komponente | Version | Ort |
+|---|---|---|
+| **Agent** (Backend/CLI) | **–** (noch nicht angelegt) | geplant: `agent/VERSION` + Konstante in `agent/main.py` |
+| **GUI** (Flutter) | **–** (noch nicht angelegt) | geplant: `app/pubspec.yaml` |
+
+Regel: **Jede Änderung an einer Komponente = eigener Versions-Bump**, nie
+dieselbe Nummer für Agent und GUI. Bump wird vor dem Build per Button bestätigt.
+
+## Was ist das?
+
+Lokales Backup-System zwischen **Windows 10 (SOUNDSTATION)** und **Linux (WSL,
+renderstation)** – sinngemäß „GitHub für die eigenen Dateien": Snapshots
+erzeugen, **sehen was sich geändert hat**, einzelne Punkte sichern und
+zurückholen, gleiche Bedienung auf beiden Systemen.
+
+Bewusst **nicht**: stilles Auto-Backup, Cloud/Internet-Transport, VM-Knoten,
+Windows-Dienste. Gesichert wird nur, was ausgelöst wird.
+
+## Systeme (verifiziert 2026-12-23)
+
+| System | Rolle | Fakten |
+|---|---|---|
+| **SOUNDSTATION** | Ziel / Repo-Host | Windows 10 Pro 19045, `192.168.1.25`, User `hansp` (Admin) |
+| **renderstation** | Client / Entwicklung | WSL Ubuntu, User `tohan` |
+
+- **Zugang SOUNDSTATION:** ausschließlich `ssh aihq01-server-host`
+  (Key `~/.ssh/id_ed25519_win11`), **key-only**, Passwort-Login deaktiviert.
+  `ssh hansp@192.168.1.25` funktioniert **nicht**.
+- **SMB:** `LanmanServer` läuft, aber nur Default-Shares (`C$ E$ K$ L$ ADMIN$ IPC$`);
+  Netzwerkprofil **Public** → eingehende Freigaben blockiert.
+- **Toolchain:** Flutter 3.47.9 · Dart 3.13.7 · Python 3.12.3 (WSL) / 3.9.13 (Win)
+  · Node 26.13 · Rust 1.99 · Git 2.43 (WSL) / 2.39 (Win) · `gh` 2.107
+- **Auf Windows fehlt:** `rsync`, `restic`, `kopia`, `node`
+
+## Laufwerke
+
+| LW | Name | FS | Größe | Rolle |
+|---|---|---|---|---|
+| `E:` | **BUDISC** | **NTFS** | 2 TB, 1,82 TiB frei | **Backup-Ziel** (WD Red, WD20EFRX) |
+| `K:` | 4 TERA T1 | FAT32 | 2 TB | Quelle: `BACKUP`, `BU-Data`, `ai-hq`, `homeBACKUP_RSYNC` |
+| `L:` | 4 TERA T2 | FAT32 | 891 GiB | Quelle: `Videos` |
+| `C:` | – | NTFS | 931 GB | System + Audio (Ableton, NI, VST3) |
+
+- `K:`/`L:` liegen auf **einer** Seagate **ST4000DM000** (30 741 h):
+  kumuliert **6107 UDMA-CRC-Fehler** (aktuell konstant), `Load_Cycle_Count` 158 721,
+  zusätzlich eine **785-GiB-Partition ohne Laufwerksbuchstaben** (`Index 4`,
+  evtl. alte Backups – noch nicht eingesehen).
+- WD Red (E:): 20 888 h, SMART **5 = 0, 197 = 0, 198 = 0, 199 = 0**, 31–35 °C.
+  Der ursprüngliche Pending-Sektor ist nach dem Schreiben über die Fläche weg.
+
+## Architektur (Entwurf – Entscheidungen D5/D6 offen)
+
+| Schicht | Vorschlag |
+|---|---|
+| Transport | SSH/SFTP zu SOUNDSTATION (vorhanden, gehärtet) |
+| Motor | `restic` (single binary, Win+Linux, Dedupe, `diff`/`check`/`restore`) |
+| Repo | `E:\backup-repo` (verschlüsselt, Passwort außerhalb des Repos) |
+| Katalog | `catalog.json` (Snapshot-ID → Quelle → Statistik) für die GUI |
+| Frontend | Phase 1 Web-GUI (FastAPI), Phase 2 Flutter-App auf dieselbe API |
+
+Details: `docs/architektur.md` · `docs/plan.md` (S0–S6) ·
+`docs/entscheidungen.md` (ADR) · `docs/system-inventar.md` (Messwerte,
+Fallstricke) · `docs/optionen.md` (alle geprüften Lösungswege).
+
+## Aktueller Stand
+
+- Projektbasis steht: `README.md`, `.gitignore`, `docs/*` (Plan, Optionen,
+  Systeminventar, Architektur, Entscheidungen, Roadmap, Ticket-Prompt).
+- **Kein Code**, **kein Repository auf `E:`**, **kein Remote** bis zur Freigabe.
+- **Für 24.12. 00:00 ist ein Vollformat von `E:` eingeplant**
+  (Task `FormatE_Voll`, `C:\Users\hansp\format-e.bat`) → **`restic init` erst
+  danach**, sonst löscht das Format das Repo.
+- Offen: D5 (Motor), D6 (Transport), D7 (Umfang der Quellen), D9 (Retention),
+  D10 (was nicht gesichert wird).
+
+## Bekannte Probleme / offene Punkte
+
+1. **Vollformat `E:` blieb hängen** (23.12.): 109,95 GB (5,4 %) geschrieben, dann
+   dauerhaft 0 B/s (Prozess-I/O-Zähler konstant, `DiskWriteBytesPerSec = 0`,
+   keine neuen Disk-Events). Abgebrochen, Neustart, **Quickformat erfolgreich**.
+   Ursache ungeklärt: Platte, SATA-Pfad oder Windows-I/O.
+2. **Seagate ST4000DM000:** 6107 UDMA-CRC (kumuliert, seit der Hardware-Prüfung
+   konstant), Rohwert Attribut 1 steigt bei Zugriffen. Strom wurde auf den
+   zweiten Netzteil-Kanal umgelegt, Stecker kontrolliert. Beobachten.
+3. **785-GiB-Partition ohne Buchstaben** auf der Seagate (`Index 4`) – vor dem
+   Aufräumen einmal einsehen (Buchstabe zuweisen, Inhalt prüfen).
+4. **`K:`/`L:` sind FAT32** → keine Dateien > 4 GB, keine ACLs, keine langen
+   Pfade. Nur als Quelle nutzen.
+5. **SOUNDSTATION-PowerShell hängt** bei `Get-PhysicalDisk`, `Get-Service` (bei
+   STOP_PENDING), `Format-Volume`, `Get-ScheduledTask`. Ersatzbefehle in
+   `docs/system-inventar.md` → „Hängende Aufrufe".
+6. `schtasks /change` verlangt das Windows-Passwort → Task mit `/create /f`
+   überschreiben (interaktiv, `/it`).
+
+## Sicherheit
+
+- SSH auf SOUNDSTATION: **nur Publickey**, `PasswordAuthentication`,
+  `KbdInteractiveAuthentication`, `ChallengeResponseAuthentication` = `no`.
+- Repo ist **public** → keine Passwörter, Tokens, Schlüssel committen
+  (`.gitignore` schützt `.env`, `*.key`, `*.pem`).
+- Backup-Repository wird **verschlüsselt**; das Passwort liegt in KeePassXC und
+  wird nie im Repo oder in Chat-Ausgaben festgehalten.
+- Änderungen an SOUNDSTATION werden mit Rückbaubefehl in
+  `/home/tohan/backups/soundstation-aenderungen.md` dokumentiert (nicht im Repo).
+
+## Arbeitsweise (aus dem Ticket-Prompt)
+
+- **Niemals raten** – bei Unklarheit Buttons mit 2–5 Optionen und
+  „(empfohlen)"-Tag.
+- Erst **read-only Bericht**, dann Act-Mode.
+- **Keine** Änderungen, Installationen, Löschungen, Commits oder Pushes ohne
+  ausdrückliche Freigabe per Button.
+- Versionierung je Arbeitsschritt dem Umfang anpassen und bestätigen lassen.
+- Dieses `PROJECT.md` nach relevanten Änderungen aktualisieren.
+
+## Backlog (GitHub Issues: noch keine)
+
+Kandidaten für die ersten Issues:
+
+1. `restic`-Motor auf SOUNDSTATION einrichten (S1/S2 aus `docs/plan.md`)
+2. Linux-Home per SFTP als zweite Quelle (S3)
+3. Katalog + CLI „was ist neu?" (S4)
+4. GUI-Prototyp: Web oder Flutter (S5/S6, vgl. D4)
+5. 785-GiB-Partition der Seagate inspizieren
+6. Vollformat-Ursache eingrenzen (SATA-Tausch, erneuter Lauf mit Logging)

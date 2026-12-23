@@ -37,9 +37,11 @@ Auto-Backup: gesichert wird, was bewusst ausgelöst wird.
 ```
 project_easy_backup/
 ├── README.md            # dieses Dokument
+├── PROJECT.md           # Projektgedächtnis (Einstiegspunkt für neue Chats)
 ├── .gitignore
 └── docs/
     ├── plan.md         # konkreter Umsetzungsplan S0–S6
+    ├── ticket-prompt.txt   # Arbeitsregeln/Ticket-Vorlage für dieses Repo
     ├── optionen.md      # Auflistung aller Lösungswege (A–D) + Bewertung
     ├── system-inventar.md  # gemessene Fakten beider Systeme
     ├── architektur.md   # geplanter Aufbau, Datenfluss, Sicherheitsmodell

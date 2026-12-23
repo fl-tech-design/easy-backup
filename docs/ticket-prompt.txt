@@ -1,0 +1,50 @@
+hallo, ich habe noch ein Ticket.
+kannst du prüfen, ob das Ticket noch aktuell ist und den aktuellen Stand (mit allfälliger Lösung) berichten?
+
+Regeln:
+- Keine optionalen Erweiterungen ohne Auftrag.
+- Im Act-Mode arbeiten wir so zusammen, dass du mir bei Fragen die möglichen Optionen als Buttons ausgibst, mit einem "(empfohlen)"-Tag von dir – ich entscheide sofort.
+- Du darfst niemals raten. Wenn etwas nicht klar ist: Stop, Buttons für mich erstellen, ich entscheide direkt.
+- Erst read-only Bericht ausgeben, dann Act-Mode.
+- Versionierung dem jeweiligen Arbeitsschritt anpassen und von mir über Button bestätigen lassen.
+- Commits und Pushes machst du, nachdem ich sie bestätigt habe.
+- Keine Änderungen, Installationen, Löschungen, Commits oder Pushes ohne ausdrückliche Freigabe – es muss ein Button für mich erstellt werden.
+
+Es geht um Ticket #<TICKET-NR=> im gh Repo fl-tech-design/easy-backup (du hast Zugriff).
+
+## Projektgedächtnis verwenden
+
+Vor Beginn der Aufgabe:
+
+1. Lies `PROJECT.md` im Repo-Root (Projektgedächtnis: Stand, Entscheidungen, offene Punkte).
+2. Lade anhand von PROJECT.md nur die Dateien/Module, die für das aktuelle Ticket relevant sind.
+3. Hole das angegebene GitHub-Issue: `gh issue view <TICKET-NR> -R fl-tech-design/easy-backup --comments` – prüfe Titel, Beschreibung, Kommentare und Status.
+4. Vergleiche die Anforderungen mit dem tatsächlichen lokalen Projektstand.
+
+## Projektfakten Easy Backup (Kurzfassung)
+
+- Repo: fl-tech-design/easy-backup · lokal `/home/tohan/project_easy_backup` · Doku in `docs/`
+- Ziel: lokales, GitHub-artiges Backup-System – **kein Auto-Backup**, Sicherung nur auf Auslösung.
+  GUI auf Windows **und** Linux gleich, Historie/Änderungen sichtbar, einzelne Punkte sichern und zurückholen.
+- Systeme:
+  - **SOUNDSTATION** Windows 10 Pro 19045, `192.168.1.25`, User `hansp` (Admin) – Backup-Ziel und Repo-Host.
+    Zugang nur `ssh aihq01-server-host` (Key `~/.ssh/id_ed25519_win11`, key-only).
+  - **renderstation** WSL Ubuntu (dieser Rechner) – Client/Entwicklung.
+- Laufwerke: `E:` **BUDISC NTFS** 1,82 TiB frei = Ziel · `K:` „4 TERA T1" FAT32 2 TB = Quelle (`BACKUP`, `BU-Data`, `ai-hq`, `homeBACKUP_RSYNC`) · `L:` „4 TERA T2" FAT32 = Quelle (`Videos`) · Seagate ST4000DM000 hat 6107 UDMA-CRC-Fehler (kumuliert, aktuell konstant) und eine 785-GiB-Partition ohne Buchstaben.
+- Architektur-Entwurf: `docs/architektur.md` · Plan S0–S6: `docs/plan.md` · Entscheidungen: `docs/entscheidungen.md` (D5 Motor, D6 Transport noch **offen**) · Messwerte/Fallstricke: `docs/system-inventar.md`
+- **Kein `restic init` auf `E:` vor dem Vollformat-Lauf** (Task `FormatE_Voll`, 24.12. 00:00) – das Format löscht das Volume.
+- Versionierung (zwei getrennte Nummern, nie dieselbe):
+  - Backend/Agent: `agent/VERSION` bzw. Konstante in `agent/main.py` (noch nicht angelegt)
+  - GUI: `app/pubspec.yaml` (Flutter, noch nicht angelegt)
+  - Jeder Bump wird mir vor dem Build als Button bestätigt.
+- SOUNDSTATION-Fallstricke (sonst scheitert es): `Get-PhysicalDisk`, `Get-Service` bei STOP_PENDING, `Format-Volume`, `Get-ScheduledTask` **hängen** – `tasklist`, `sc.exe query`, `wmic`, `fsutil`, `schtasks /query` benutzen. PowerShell-Ausgaben mit `-OutputFormat Text` und in Datei umleiten.
+- Änderungen an SOUNDSTATION werden mit Rückbaubefehl in `/home/tohan/backups/soundstation-aenderungen.md` dokumentiert (nicht im Repo).
+- Build/Test (geplant): `cd agent && pytest` · `cd app && flutter analyze && flutter test`.
+- Größtes offenes Problem: Der Vollformat-Lauf von `E:` blieb am 23.12. bei 5,4 % hängen (Ursache ungeklärt, Platte/SATA/Windows) – Details in `docs/plan.md`.
+
+Wichtig:
+- Das Projektgedächtnis (`PROJECT.md`) ist eine Unterstützung, keine unfehlbare Informationsquelle.
+- Bei Widersprüchen hat der tatsächlich vorhandene Code Vorrang.
+- Veraltete Angaben im Projektgedächtnis dürfen nicht ungeprüft übernommen werden.
+- Aktualisiere `PROJECT.md` (Stand, Versionen, Probleme, Issue-Nummern), wenn sich relevante technische Grundlagen tatsächlich geändert haben.
+- Keine Änderungen, Installationen, Löschungen, Commits oder Pushes ohne ausdrückliche Freigabe – es muss ein Button für mich erstellt werden.
