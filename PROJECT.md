@@ -3,10 +3,11 @@
 > **Einstiegspunkt für neue Chats.** Der Agent hält diese Datei bei jeder
 > Änderung aktuell (Stand, Versionen, Probleme, Issues). Wer hier neu einsteigt:
 > erst diese Datei lesen, dann loslegen – der Rest des Repos muss nur bei Bedarf
-> nachgeschaut werden. Stand: 2026-12-23, 21:35 (**Erster echter Lauf**:
+> nachgeschaut werden. Stand: 2026-12-23, 22:00 (**Erster echter Lauf**:
 > Motor **0.1.0** gebaut, Testordner über die App nach `E:\Backup 01` gesichert,
-> GUI **0.5.0**, D6 entschieden). Davor: Änderungen-Screen (#4, GUI 0.4.0),
-> Dark Mode (#9), Quellen-Screen (#3), eigenes Chunk-Format (#2, D5).
+> GUI **0.5.0**, D6 entschieden, **Issue #5 CLOSED**). Davor: Änderungen-Screen
+> (#4, GUI 0.4.0), Dark Mode (#9), Quellen-Screen (#3), eigenes Chunk-Format
+> (#2, D5).
 
 ## Versionen (getrennt!)
 
@@ -246,7 +247,33 @@ Mock-Daten).
   #8). Entschieden: **D4** (Flutter, kein Web), **D5** (eigenes Chunk-Format),
   D1–D3, D8.
 
-## Bekannte Probleme / offene Punkte
+## Abnahme nach `docs/format.md` § 17 (Stand 23.12.2026, Motor 0.1.0)
+
+| # | Kriterium | Belegt durch | Stand |
+|---|---|---|---|
+| 1 | Roundtrip, alle Hashes gleich | `test_engine.test_roundtrip_alle_hashes_gleich` (0 B, genau 1 MiB, >1 MiB, Umlaute, Unterordner, Nullen-Datei; Quelle gelöscht → Restore → `sha256` gleich) | ✅ |
+| 2 | Leerlauf: 0 neue Blöcke, schneller | Test + echter Lauf (`blocks_new: 2 → 0`, 0,02 s → 0,01 s) | ✅ |
+| 3 | Änderung mitten im Inhalt → nur betroffene Blöcke | Test (`blocks_new: 1`); echter Lauf `Notizen-1.txt` → 1 Block / 198 B | ✅ |
+| 4 | `verify`: Blöcke lesbar, Hashes stimmen, Manipulation erkannt | `test_manipulierter_block_wird_erkannt` (Byte im Pack verfälscht → `verify` Exit 2) + `verify` auf echtem Repo OK | ✅ |
+| 5 | Abbruch mitten im Lauf → Repo bleibt benutzbar | `test_leeres_repo_ist_gueltig` (Repo ohne Snapshot gültig); **echter `kill` nicht simuliert** | ⚠️ teilweise |
+| 6 | Index-Verlust → `index rebuild` → `verify` grün | `test_index_verlust_und_neuaufbau` | ✅ |
+| 7 | Diff neu/geändert/gelöscht, `--dry-run` ohne Schreibzugriff | `test_diff_erkennt_neu_geaendert_geloescht`; `diff` schreibt nie ins Repo | ✅ |
+| 8 | Restore ohne `--force` überschreibt nicht; Repo nie Ziel | `test_restore_ueberschreibt_nicht_ohne_force`, `test_restore_ziel_darf_nicht_das_repo_sein` | ✅ |
+| 9 | Nur Standardbibliothek | frische `.venv` (`python3 -m venv`), 20/20 grün; Importe: `argparse, calendar, json, os, socket, sqlite3, struct, subprocess, sys, tempfile, time, zlib, hashlib, datetime` | ✅ |
+| 10 | Tests ohne Installation (`unittest`, kein `pytest`) | `cd agent && python3 -m unittest discover -s tests -t .` | ✅ |
+
+**Offen bleibt bewusst:** Punkt 5 mit echtem Abbruch (Prozess `kill` bei > 1 GB)
+→ gehört in ein Folgeticket; `verify`/`restore` **auf dem Ziel** → #12.
+
+## Ticketabschluss #5 (23.12.2026)
+
+`Erstes echtes Backup auf E: schreiben` ist **erfüllt und geschlossen**: eigenes
+Chunk-Format (Motor 0.1.0), Transport per System-OpenSSH (D6), `complete`-
+Snapshot in `E:\Backup 01`, zweiter Lauf ohne neue Blöcke, Restore-Stichprobe
+hashgleich auf dem Client, `verify` grün. **Nicht** Teil dieses Tickets und in
+eigene Tickets übergeben: #11 (GUI auf echten Daten), #12 (Nachweis auf dem
+Ziel), #13 (Manifest als Block), #14 (3D-Konzept), #10 (Durchsatz/Delta-Push).
+
 
 0. **Transport ist langsam (gemessen):** 1,9 MB/s hoch, 2,9 MB/s herunter über
    das 2,4-GHz-WLAN (Signal 60 %). 100 GB ≈ 15 h. Erste Maßnahme: 5-GHz-Kanal
@@ -345,8 +372,8 @@ Lauf; (d) Manifest-Dedupe (§ 10 Punkt 3) und Delta-Push.
 
 ## Backlog (GitHub Issues)
 
-**Stand 23.12. 21:40: vierzehn Issues – #1, #2, #3, #4 und #9 CLOSED;
-#5–#8 und #10–#14 offen.**
+**Stand 23.12. 22:00: vierzehn Issues – #1, #2, #3, #4, #5 und #9 CLOSED;
+#6–#8 und #10–#14 offen.**
 Neu angelegt am 23.12.: **#10** Durchsatz/Delta-Push, **#11** GUI auf echten
 Repo-Daten, **#12** Restore vom Ziel beweisen, **#13** Manifest als Block,
 **#14** Konzept 3D-Objekte vergleichen.
@@ -357,7 +384,7 @@ Repo-Daten, **#12** Restore vom Ziel beweisen, **#13** Manifest als Block,
 | **3** | Flutter-App: Backup-Ordner (Quelle) wählen + Status (Mock) | Code | #1 – **fertig 23.12.** (GUI 0.2.0, Commit `e33e283`, CLOSED) |
 | **4** | Flutter-App: Änderungen anzeigen (alt → neu) je Datei | Code | #3 – **umgesetzt 23.12.** (GUI 0.4.0, Commit `ca5a1f7`, CLOSED) |
 | **2** | Motor wählen: restic / kopia / eigenes Verfahren (D5) | Entscheidung | keine – **fertig 23.12.: eigenes Chunk-Format** (Commit `22c1c77`, CLOSED) |
-| **5** | Erstes echtes Backup auf `E:` (Repo anlegen + Snapshot) | Code/System | #2 **und D6 erledigt** – **Etappe 1 umgesetzt 23.12.** (Motor 0.1.0, GUI 0.5.0); offen bleibt der Nachweis per `verify`/`restore` **auf dem Ziel** |
+| **5** | Erstes echtes Backup auf `E:` (Repo anlegen + Snapshot) | Code/System | **fertig 23.12.** (Motor 0.1.0, GUI 0.5.0, Commit `1866e62`, CLOSED) – Folgearbeit in #11/#12/#13 |
 | **7** | Harddisk `E:` nach dem Vollformat prüfen und freigeben | Hardware | Nachtlauf 24.12. 00:00 |
 | **6** | Flutter-App: grafische Diff-Ansicht (GitHub-Stil) | Code, Prio 2 | #4 (+ echte Manifeste) |
 | **8** | Konzept: mehrere Geräte auf denselben Stand (D11) | Konzept | nach #2 |

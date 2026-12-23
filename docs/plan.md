@@ -44,7 +44,7 @@ Repo-Format.
 - [ ] Verschlüsselung entscheiden (v1: `enc: none`, Feld im Format reserviert)
 - [ ] Klären: welche Quellen in welcher Reihenfolge (D7)
 
-### S1 · Repo auf `E:` initialisieren (ca. 10 min)
+### S1 · Repo auf `E:` initialisieren (ca. 10 min) — ✅ 23.12.2026
 
 ```bash
 cd agent && python3 -m venv .venv      # nur im Projektordner, nichts im System
@@ -55,19 +55,40 @@ Erzeugt `repo.json`, `packs/`, `index/`, `snapshots/`, `manifests/`, `cache/`,
 `logs/` genau nach `docs/format.md`. Prüfen: `repo.json` lesen, `index/index.db`
 existiert, `verify` meldet ein leeres, gültiges Repo.
 
-**Voraussetzung:** Vollformat `E:` (Task `FormatE_Voll`) muss durchgelaufen sein.
+**Ergebnis:** Staging-Repo `/home/tohan/easy-backup-repo` (Client) angelegt,
+`sftp`-Push nach **`E:\Backup 01`** (SOUNDSTATION). `verify` auf dem leeren Repo
+grün. `.venv` (Python 3.12.3) im Projektordner, `unittest` dort **20/20 grün** →
+Abnahmekriterium „nur Standardbibliothek" belegt.
 
-### S2 · Erster Snapshot (ca. 20 min)
+**Voraussetzung Vollformat:** bewusst **nicht** eingehalten – der Nutzer hat am
+23.12. entschieden, sofort auf `E:` zu testen; der Nachtlauf 24.12. 00:00 löscht
+`E:\Backup 01` wieder. (`E:` war als NTFS nutzbar, `fsutil` geprüft.)
+
+### S2 · Erster Snapshot (ca. 20 min) — ✅ 23.12.2026
 
 ```bash
-python main.py backup --repo <repo-pfad> --source "K:\BACKUP" --tag quelle-k-backup
+python main.py backup --repo <repo-pfad> --source <quelle> --tag <tag> --remote host:/E:/Backup 01
 python main.py snapshots --repo <repo-pfad>
-python main.py diff --repo <repo-pfad> --source "K:\BACKUP" --dry-run
+python main.py diff --repo <repo-pfad> --source <quelle>
 python main.py verify --repo <repo-pfad>
 ```
 
-Ergebnis dokumentieren: Dauer, GB/min, Fehlerliste und `blocks_new` beim zweiten
-Lauf (muss 0 sein). Damit ist die Machbarkeit bewiesen, ohne GUI.
+**Ergebnis (Quelle `testdata/Testordner1`, 2 Textdateien, 410 KiB):**
+
+| Messwert | Wert |
+|---|---|
+| Dateien / Bytes | 2 / 410,3 KiB |
+| Dauer (lokal) | 0,02 s |
+| Pack-Größe | 420 169 B → **11 602 B** (deflate) |
+| `blocks_new` 1. Lauf | 2 |
+| `blocks_new` 2. Lauf | **0** (Leerlauf bestätigt) |
+| Transport | 10 Dateien / 49 KB nach `E:\Backup 01` |
+| Durchsatz WLAN | 1,9 MB/s hoch / 2,9 MB/s runter → Ticket #10 |
+| Fehlerliste | keine |
+
+Damit ist die Machbarkeit bewiesen – ohne GUI (und zusätzlich mit GUI 0.5.0,
+Schaltfläche „Sichern").
+
 
 ### S3 · Zweite Quelle (30–60 min)
 
