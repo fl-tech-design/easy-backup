@@ -88,6 +88,14 @@ bewiesen, ohne GUI.
 
 - gleiche API, Desktop-Build für Windows und Linux
 
+## Reihenfolge-Hinweis (Stand 23.12.2026)
+
+Für **24.12. 00:00** ist ein **Vollformat von `E:`** eingeplant (Task
+`FormatE_Voll`, siehe `/home/tohan/backups/soundstation-aenderungen.md`).
+Ein Vollformat löscht das Volume → **`restic init` erst nach diesem Lauf**
+(S1 verschiebt sich auf „nach dem Nachtlauf"). Bis dahin können Binärdatei und
+Konfiguration vorbereitet werden, aber kein Repository auf `E:` angelegt werden.
+
 ## Risiken / offene Punkte
 
 | Risiko | Gegenmaßnahme |
