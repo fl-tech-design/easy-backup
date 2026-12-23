@@ -39,6 +39,7 @@ project_easy_backup/
 ├── README.md            # dieses Dokument
 ├── .gitignore
 └── docs/
+    ├── plan.md         # konkreter Umsetzungsplan S0–S6
     ├── optionen.md      # Auflistung aller Lösungswege (A–D) + Bewertung
     ├── system-inventar.md  # gemessene Fakten beider Systeme
     ├── architektur.md   # geplanter Aufbau, Datenfluss, Sicherheitsmodell
