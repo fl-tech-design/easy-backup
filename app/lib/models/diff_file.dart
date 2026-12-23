@@ -137,8 +137,27 @@ class DiffFile {
   /// `true` = auf 200 Zeilen gekürzt.
   final bool truncated;
 
+  /// Grenze für den Textvergleich (Ticket #6): Dateien **über** 1 MiB werden
+  /// nicht zeilenweise gegenübergestellt – die Oberfläche zeigt dann nur die
+  /// Metadaten (Größe, Datum) mit dem Hinweis „Kein Diff, nur Metadaten".
+  ///
+  /// Geprüft wird rein in der Oberfläche, aus den beiden Größen der Antwort.
+  /// Der API-Vertrag (`docs/api.md`) bleibt unverändert.
+  static const int maxTextDiffBytes = 1024 * 1024;
+
   /// Gibt es überhaupt einen Textvergleich?
   bool get hasTextComparison => mode == DiffFileMode.text && lines.isNotEmpty;
+
+  /// `true`, wenn ein Stand größer als [maxTextDiffBytes] ist.
+  ///
+  /// Unbekannte Größen (`null`) zählen nicht als zu groß – es wird nichts
+  /// geraten.
+  bool get exceedsTextLimit {
+    final old = oldSizeBytes;
+    final neu = newSizeBytes;
+    return (old != null && old > maxTextDiffBytes) ||
+        (neu != null && neu > maxTextDiffBytes);
+  }
 
   factory DiffFile.fromJson(Map<String, dynamic> json) {
     final path = _asString(json['path'], 'path');

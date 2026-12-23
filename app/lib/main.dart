@@ -20,7 +20,7 @@ import 'ui/target_screen.dart';
 ///
 /// Getrennte Versionierung: Der Agent hat eine eigene Nummer (`agent/VERSION`,
 /// derzeit 0.1.0) – nie dieselbe Nummer für beides.
-const String appVersion = '0.5.0';
+const String appVersion = '0.6.0';
 
 /// Erscheinungsbild beim ersten Start, solange nichts gespeichert ist.
 const AppThemeMode defaultThemeMode = AppThemeMode.dark;

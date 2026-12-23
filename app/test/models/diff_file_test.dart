@@ -171,4 +171,39 @@ void main() {
       );
     });
   });
+
+  group('exceedsTextLimit (Ticket #6)', () {
+    test('genau 1 MiB ist noch erlaubt', () {
+      const file = DiffFile(
+        path: 'a.txt',
+        mode: DiffFileMode.text,
+        oldSizeBytes: 1000,
+        newSizeBytes: DiffFile.maxTextDiffBytes,
+      );
+      expect(file.exceedsTextLimit, isFalse);
+    });
+
+    test('ein Byte über 1 MiB ist zu groß', () {
+      const file = DiffFile(
+        path: 'a.txt',
+        mode: DiffFileMode.text,
+        newSizeBytes: DiffFile.maxTextDiffBytes + 1,
+      );
+      expect(file.exceedsTextLimit, isTrue);
+    });
+
+    test('auch der alte Stand zählt', () {
+      const file = DiffFile(
+        path: 'a.txt',
+        mode: DiffFileMode.text,
+        oldSizeBytes: DiffFile.maxTextDiffBytes + 1,
+      );
+      expect(file.exceedsTextLimit, isTrue);
+    });
+
+    test('unbekannte Größen gelten nicht als zu groß', () {
+      const file = DiffFile(path: 'a.txt', mode: DiffFileMode.text);
+      expect(file.exceedsTextLimit, isFalse);
+    });
+  });
 }

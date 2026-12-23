@@ -237,11 +237,16 @@ void main() {
 
     expect(find.byKey(const Key('change-detail-dialog')), findsOneWidget);
     expect(files.requested, <String>['archiv/a.txt']);
-    expect(find.byKey(const Key('change-detail-text')), findsOneWidget);
-    expect(find.byKey(const Key('change-detail-line-0')), findsOneWidget);
+    // Standard seit Ticket #6: zwei Spalten, links alt, rechts neu.
+    expect(find.byKey(const Key('change-detail-split')), findsOneWidget);
+    expect(find.byKey(const Key('diff-split-label-old')), findsOneWidget);
+    expect(find.byKey(const Key('diff-split-label-new')), findsOneWidget);
+    expect(find.byKey(const Key('diff-cell-old-1')), findsOneWidget);
+    expect(find.byKey(const Key('diff-cell-new-1')), findsOneWidget);
     expect(find.text('alt'), findsOneWidget);
     expect(find.text('neu'), findsOneWidget);
-    expect(find.text('Stand'), findsOneWidget);
+    // Kontext-Zeile steht in beiden Spalten.
+    expect(find.text('Stand'), findsNWidgets(2));
 
     await tester.tap(find.byKey(const Key('change-detail-close')));
     await tester.pump();
@@ -266,6 +271,83 @@ void main() {
     expect(find.byKey(const Key('change-detail-binary')), findsOneWidget);
     expect(find.text('Kein Textvergleich – Binärdatei'), findsOneWidget);
     expect(find.byKey(const Key('change-detail-text')), findsNothing);
+    expect(find.byKey(const Key('change-detail-split')), findsNothing);
+  });
+
+  testWidgets('Umschalter wechselt zwischen nebeneinander und vereint',
+      (tester) async {
+    await _pumpScreen(
+      tester,
+      diffSource: _FakeDiffSource(<Diff>[_kBackupDiff()]),
+      fileSource: _FakeDiffFileSource(<String, DiffFile?>{
+        'archiv/a.txt': _aTxtFile(),
+      }),
+    );
+
+    await tester.tap(find.byKey(const Key('change-entry-archiv/a.txt')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.byKey(const Key('change-detail-split')), findsOneWidget);
+    expect(find.byKey(const Key('change-detail-text')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('diff-view-unified')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.byKey(const Key('change-detail-text')), findsOneWidget);
+    expect(find.byKey(const Key('change-detail-line-0')), findsOneWidget);
+    expect(find.byKey(const Key('change-detail-split')), findsNothing);
+    expect(find.text('Stand'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('diff-view-sideBySide')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.byKey(const Key('change-detail-split')), findsOneWidget);
+    expect(find.byKey(const Key('change-detail-text')), findsNothing);
+  });
+
+  testWidgets('Datei über 1 MiB zeigt nur Metadaten, keinen Zeilenvergleich',
+      (tester) async {
+    await _pumpScreen(
+      tester,
+      diffSource: _FakeDiffSource(<Diff>[_kBackupDiff()]),
+      fileSource: _FakeDiffFileSource(<String, DiffFile?>{
+        'archiv/a.txt': DiffFile(
+          path: 'archiv/a.txt',
+          mode: DiffFileMode.text,
+          oldSizeBytes: 900000,
+          newSizeBytes: DiffFile.maxTextDiffBytes + 1,
+          newModifiedAt: DateTime.utc(2026, 12, 23, 21, 5),
+          context: 5,
+          lines: const <DiffLine>[
+            DiffLine(
+              op: DiffLineOp.context,
+              text: 'Stand',
+              oldLine: 4,
+              newLine: 4,
+            ),
+            DiffLine(op: DiffLineOp.removed, text: 'alt', oldLine: 5),
+            DiffLine(op: DiffLineOp.added, text: 'neu', newLine: 5),
+          ],
+        ),
+      }),
+    );
+
+    await tester.tap(find.byKey(const Key('change-entry-archiv/a.txt')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.byKey(const Key('change-detail-too-large')), findsOneWidget);
+    expect(find.text('Kein Diff, nur Metadaten'), findsOneWidget);
+    expect(find.byKey(const Key('change-detail-too-large-reason')),
+        findsOneWidget);
+    expect(find.byKey(const Key('change-detail-split')), findsNothing);
+    expect(find.byKey(const Key('change-detail-text')), findsNothing);
+    // Kein Zeilenvergleich – die Zeilen der Antwort werden nicht gezeigt.
+    expect(find.text('alt'), findsNothing);
+    expect(find.text('neu'), findsNothing);
   });
 
   testWidgets('fehlender Vergleich wird gemeldet', (tester) async {
@@ -387,7 +469,8 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
-    expect(find.byKey(const Key('change-detail-text')), findsOneWidget);
+    // Zwei Spalten mit den echten Mock-Zeilen: links entfernt, rechts neu.
+    expect(find.byKey(const Key('change-detail-split')), findsOneWidget);
     expect(find.text('Bearbeiter: hansp'), findsOneWidget);
     expect(find.text('Bearbeiter: hansp, tohan'), findsOneWidget);
   });

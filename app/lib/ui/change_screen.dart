@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../data/diff_file_source.dart';
@@ -5,6 +7,7 @@ import '../data/diff_source.dart';
 import '../data/source_source.dart';
 import '../models/diff.dart';
 import '../models/diff_file.dart';
+import '../models/diff_pair.dart';
 import '../models/source.dart';
 import '../util/format.dart';
 import '../util/status_colors.dart';
@@ -15,6 +18,20 @@ const TextStyle _monoStyle = TextStyle(
   fontFamilyFallback: <String>['Courier New', 'DejaVu Sans Mono'],
   fontSize: 12.5,
 );
+
+/// Ansicht des Datei-Vergleichs (Ticket #6).
+enum _ViewMode {
+  /// Zwei Spalten: links alt, rechts neu – der Standard wie in VS Code.
+  sideBySide('Nebeneinander'),
+
+  /// Eine Spalte mit `-`/`+` in Leserichtung (wie bisher, Ticket #4).
+  unified('Vereint');
+
+  const _ViewMode(this.label);
+
+  /// Beschriftung des Umschalters.
+  final String label;
+}
 
 /// Screen „Änderungen" (Ticket #4, Mock-Daten).
 ///
@@ -416,6 +433,7 @@ class _FileDiffDialogState extends State<_FileDiffDialog> {
   bool _loading = true;
   String? _error;
   DiffFile? _file;
+  _ViewMode _view = _ViewMode.sideBySide;
 
   @override
   void initState() {
@@ -470,9 +488,9 @@ class _FileDiffDialogState extends State<_FileDiffDialog> {
         ],
       ),
       content: SizedBox(
-        width: 760,
+        width: _dialogWidth(context),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxHeight: 520),
+          constraints: BoxConstraints(maxHeight: _dialogHeight(context)),
           child: _buildContent(theme),
         ),
       ),
@@ -484,6 +502,19 @@ class _FileDiffDialogState extends State<_FileDiffDialog> {
         ),
       ],
     );
+  }
+
+  /// Breite des Vergleichs-Dialogs: nutzt den Platz, den das Fenster hergibt
+  /// (höchstens 1180 px) – zwei Spalten brauchen Breite (Ticket #6).
+  static double _dialogWidth(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    return math.max(320.0, math.min(1180.0, size.width - 80));
+  }
+
+  /// Höhe des Vergleichs-Dialogs, ebenfalls am Fenster orientiert.
+  static double _dialogHeight(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    return math.max(240.0, math.min(720.0, size.height - 160));
   }
 
   Widget _buildContent(ThemeData theme) {
@@ -546,6 +577,27 @@ class _FileDiffDialogState extends State<_FileDiffDialog> {
       );
     }
 
+    // Grenze (Ticket #6): über 1 MiB gibt es keinen Zeilenvergleich, nur die
+    // Metadaten. Geprüft wird an den Größen der Antwort – kein API-Eingriff.
+    if (file.exceedsTextLimit) {
+      return Column(
+        key: const Key('change-detail-too-large'),
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(_summaryText(file), style: theme.textTheme.bodySmall),
+          const SizedBox(height: 12),
+          Text('Kein Diff, nur Metadaten', style: theme.textTheme.bodyMedium),
+          const SizedBox(height: 4),
+          Text(
+            'Die Datei ist größer als 1 MiB – zu groß für den Zeilenvergleich.',
+            key: const Key('change-detail-too-large-reason'),
+            style: theme.textTheme.bodySmall,
+          ),
+        ],
+      );
+    }
+
     if (file.lines.isEmpty) {
       return Text(
         'Kein Textvergleich – keine Zeilen vorhanden.',
@@ -555,21 +607,26 @@ class _FileDiffDialogState extends State<_FileDiffDialog> {
     }
 
     return Column(
-      key: const Key('change-detail-text'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text(_summaryText(file), style: theme.textTheme.bodySmall),
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: Text(
+                _summaryText(file),
+                key: const Key('change-detail-summary'),
+                style: theme.textTheme.bodySmall,
+              ),
+            ),
+            const SizedBox(width: 12),
+            _viewToggle(),
+          ],
+        ),
         const SizedBox(height: 8),
         Expanded(
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                for (var index = 0; index < file.lines.length; index++)
-                  _diffLine(theme, index, file.lines[index]),
-              ],
-            ),
-          ),
+          child: _view == _ViewMode.sideBySide
+              ? _splitView(theme, file)
+              : _unifiedView(theme, file),
         ),
         if (file.truncated) ...<Widget>[
           const SizedBox(height: 8),
@@ -580,6 +637,145 @@ class _FileDiffDialogState extends State<_FileDiffDialog> {
           ),
         ],
       ],
+    );
+  }
+
+  /// Umschalter zwischen den beiden Ansichten.
+  Widget _viewToggle() {
+    return SegmentedButton<_ViewMode>(
+      key: const Key('diff-view-toggle'),
+      showSelectedIcon: false,
+      segments: <ButtonSegment<_ViewMode>>[
+        for (final mode in _ViewMode.values)
+          ButtonSegment<_ViewMode>(
+            value: mode,
+            label: Text(mode.label, key: Key('diff-view-${mode.name}')),
+          ),
+      ],
+      selected: <_ViewMode>{_view},
+      onSelectionChanged: (selection) =>
+          setState(() => _view = selection.first),
+    );
+  }
+
+  /// Ansicht **vereint**: eine Spalte, alte und neue Zeilennummer nebeneinander.
+  Widget _unifiedView(ThemeData theme, DiffFile file) {
+    return SingleChildScrollView(
+      key: const Key('change-detail-text'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          for (var index = 0; index < file.lines.length; index++)
+            _diffLine(theme, index, file.lines[index]),
+        ],
+      ),
+    );
+  }
+
+  /// Ansicht **nebeneinander**: links alt, rechts neu, Zeile für Zeile gepaart.
+  Widget _splitView(ThemeData theme, DiffFile file) {
+    final rows = pairDiffLines(file.lines);
+    final labelStyle = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    return Column(
+      key: const Key('change-detail-split'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  'alt (vorher)',
+                  key: const Key('diff-split-label-old'),
+                  style: labelStyle,
+                ),
+              ),
+              const SizedBox(width: 13),
+              Expanded(
+                child: Text(
+                  'neu (nachher)',
+                  key: const Key('diff-split-label-new'),
+                  style: labelStyle,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 4),
+        Expanded(
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                for (var index = 0; index < rows.length; index++)
+                  _pairRow(theme, index, rows[index]),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Eine Zeile der Ansicht nebeneinander – beide Seiten gleich hoch.
+  Widget _pairRow(ThemeData theme, int index, DiffPairRow row) {
+    return IntrinsicHeight(
+      key: Key('diff-pair-$index'),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Expanded(child: _sideCell(theme, index, row.oldLine, isOld: true)),
+          Container(width: 1, color: theme.colorScheme.outlineVariant),
+          Expanded(child: _sideCell(theme, index, row.newLine, isOld: false)),
+        ],
+      ),
+    );
+  }
+
+  /// Eine Zelle: Zeilennummer + Text, die Art über die Farbe (kein `-`/`+`).
+  Widget _sideCell(
+    ThemeData theme,
+    int index,
+    DiffLine? line, {
+    required bool isOld,
+  }) {
+    final background = switch (line?.op) {
+      DiffLineOp.removed => removedColor(theme).withValues(alpha: 0.14),
+      DiffLineOp.added => addedColor(theme).withValues(alpha: 0.14),
+      _ => null,
+    };
+    final foreground = switch (line?.op) {
+      DiffLineOp.removed => removedColor(theme),
+      DiffLineOp.added => addedColor(theme),
+      _ => theme.colorScheme.onSurface,
+    };
+    final number = isOld ? line?.oldLine : line?.newLine;
+    final text = line?.text ?? '';
+    return Container(
+      key: Key('diff-cell-${isOld ? 'old' : 'new'}-$index'),
+      color: background,
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          SizedBox(
+            width: 34,
+            child: Text(
+              number?.toString() ?? '',
+              style: _monoStyle.copyWith(color: theme.colorScheme.outline),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              text.isEmpty ? ' ' : text,
+              style: _monoStyle.copyWith(color: foreground),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -721,4 +917,3 @@ class _ChangesEmptyView extends StatelessWidget {
     );
   }
 }
-
