@@ -23,10 +23,12 @@ Sicherung nur auf bewusste Auslösung („Push"), keine Hintergrund-Snapshots.
 *Begründung:* Erfahrung mit Automatik-Tools (AirSync u. a.) war unzuverlässig;
 Nachvollziehbarkeit geht vor Komfort.
 
-## D4 · GUI auf Windows *und* Linux — **entschieden (Prinzip)**
+## D4 · GUI = Flutter-Desktop (Windows + Linux) — **entschieden** (23.12.2026)
 
-Beide Systeme sollen dieselbe Oberfläche zeigen („wie GitHub, aber lokal").
-*Offen bleibt* die Technologie (Flutter-Desktop vs. Web-GUI).
+Beide Systeme zeigen dieselbe Oberfläche („wie GitHub, aber lokal").
+Technologie ist **Flutter**; eine **Web-GUI ist ausgeschlossen**.
+*Begründung:* ein Code für Windows/Linux (später Android), Nutzer will Flutter
+lernen und einsetzen. Built mit `flutter analyze` + `flutter test`.
 
 ## D5 · Motor / Snapshot-Engine — **offen**
 
@@ -45,10 +47,11 @@ Heute: `K:` und `L:` (FAT32, nur lesen). Später evtl. WSL-Home `renderstation`.
 *Zu entscheiden:* ganze Laufwerke oder ausgewählte Ordner (`BACKUP`, `BU-Data`,
 `ai-hq`, `homeBACKUP_RSYNC`)?
 
-## D8 · GitHub-Remote — **offen**
+## D8 · GitHub-Remote — **entschieden** (23.12.2026)
 
-Lokal ist `git init` erfolgt. Remote-Repo (öffentlich/privat, Name) noch nicht
-angelegt – entscheiden, wenn der erste lauffähige Stand existiert.
+Remote existiert: `fl-tech-design/easy-backup`, **public**, `origin/main`.
+*Begründung:* Issues und Verlauf zentral, Zugriff per `gh`. Keine Secrets im
+Repo (`.gitignore` schützt `.env`, `*.key`, `*.pem`, `repo-password*`).
 
 ## D9 · Retention — **offen**
 
@@ -58,3 +61,10 @@ Wie viele Snapshots bleiben? Vorschlag: letzte 10 + 6 monatliche.
 
 Vorschlag: Systemordner (`C:\Windows`, `Program Files`), `$RECYCLE.BIN`,
 `System Volume Information`, Browser-Caches, VM-Images.
+
+## D11 · Mehrere Geräte auf demselben Stand — **offen**
+
+Wunsch: ein Datensatz (~120 GB) gleich auf allen Geräten, ohne dass jedes Gerät
+alles lokal hält. *Zu klären:* zentrales Manifest mit Prüfsummen oder
+Verteilung der Dateien selbst; Konfliktfall (zwei Geräte, zwei Änderungen);
+Mobilgeräte. Bearbeitung: **Issue #8**.

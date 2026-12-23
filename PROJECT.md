@@ -3,7 +3,7 @@
 > **Einstiegspunkt für neue Chats.** Der Agent hält diese Datei bei jeder
 > Änderung aktuell (Stand, Versionen, Probleme, Issues). Wer hier neu einsteigt:
 > erst diese Datei lesen, dann loslegen – der Rest des Repos muss nur bei Bedarf
-> nachgeschaut werden. Stand: 2026-12-23.
+> nachgeschaut werden. Stand: 2026-12-23, 18:15 (Ticket-Plan steht).
 
 ## Versionen (getrennt!)
 
@@ -69,18 +69,33 @@ Windows-Dienste. Gesichert wird nur, was ausgelöst wird.
 
 Details: `docs/architektur.md` · `docs/plan.md` (S0–S6) ·
 `docs/entscheidungen.md` (ADR) · `docs/system-inventar.md` (Messwerte,
-Fallstricke) · `docs/optionen.md` (alle geprüften Lösungswege).
+Fallstricke) · `docs/optionen.md` (alle geprüften Lösungswege) ·
+**`docs/api.md`** (API-Vertrag v1, Entwurf – Felder, Endpunkte, Fehlercodes,
+Mock-Daten).
 
 ## Aktueller Stand
 
 - Projektbasis steht: `README.md`, `.gitignore`, `docs/*` (Plan, Optionen,
-  Systeminventar, Architektur, Entscheidungen, Roadmap, Ticket-Prompt).
-- **Kein Code**, **kein Repository auf `E:`**, **kein Remote** bis zur Freigabe.
+  Systeminventar, Architektur, Entscheidungen, Roadmap, Ticket-Prompt,
+  **Startprompt Flutter** (Ticket #1) und **Startprompt Harddisk** (E:/SMART)).
+- **`docs/api.md` liegt als Entwurf** – API-Vertrag v1, motor-neutral: Objekte,
+  Endpunkte, Fehlercodes, Mock-Daten. Bewusst **nicht** entschieden: Port,
+  Authentifizierung, Agent-vs.-direkter-Motor.
+- **Kein Code**: `app/` (Flutter) ist **nicht angelegt** – Ticket #1 ist der
+  Einstieg. Ein `agent/` ist optional und erst nach D5/D6 nötig.
+- **Remote existiert**: `origin` = `fl-tech-design/easy-backup`, **public**.
+- **Kein Repository auf `E:`** – Volume leer, byte-identisch seit dem
+  Quickformat 13:38.
 - **Für 24.12. 00:00 ist ein Vollformat von `E:` eingeplant**
-  (Task `FormatE_Voll`, `C:\Users\hansp\format-e.bat`) → **`restic init` erst
-  danach**, sonst löscht das Format das Repo.
-- Offen: D5 (Motor), D6 (Transport), D7 (Umfang der Quellen), D9 (Retention),
-  D10 (was nicht gesichert wird).
+  (Task `FormatE_Voll`, `C:\Users\hansp\format-e.bat`). Am 23.12. 17:09
+  verifiziert: „Bereit", aktiviert, **nur interaktiv**, `hansp` an der Konsole
+  angemeldet, Standby aus → **`restic init` erst danach**, sonst löscht das
+  Format das Repo.
+- Offen (Nummern = Fragen in `docs/entscheidungen.md`): **D4** – womit die
+  Oberfläche gebaut wird (Ticket #1 setzt Flutter, ist aber nicht als
+  Entscheidung notiert); D5 – welches Programm die Sicherung macht („Motor");
+  D6 – wie die Daten zum Ziel kommen („Transport"); D7 (Umfang der Quellen),
+  D9 (Retention), D10 (was nicht gesichert wird).
 
 ## Bekannte Probleme / offene Punkte
 
@@ -122,13 +137,25 @@ Fallstricke) · `docs/optionen.md` (alle geprüften Lösungswege).
 - Versionierung je Arbeitsschritt dem Umfang anpassen und bestätigen lassen.
 - Dieses `PROJECT.md` nach relevanten Änderungen aktualisieren.
 
-## Backlog (GitHub Issues: noch keine)
+## Backlog (GitHub Issues)
 
-Kandidaten für die ersten Issues:
+**Stand 23.12. 18:10: acht Issues, alle kurz und in sich abgeschlossen.**
 
-1. `restic`-Motor auf SOUNDSTATION einrichten (S1/S2 aus `docs/plan.md`)
-2. Linux-Home per SFTP als zweite Quelle (S3)
-3. Katalog + CLI „was ist neu?" (S4)
-4. GUI-Prototyp: Web oder Flutter (S5/S6, vgl. D4)
-5. 785-GiB-Partition der Seagate inspizieren
-6. Vollformat-Ursache eingrenzen (SATA-Tausch, erneuter Lauf mit Logging)
+| # | Titel | Art | Abhängigkeit |
+|---|---|---|---|
+| **1** | Flutter-App: Gerüst + Start-Screen „Backup-Ziel wählen" (Mock) | Code | keine – **Einstieg** |
+| **3** | Flutter-App: Backup-Ordner (Quelle) wählen + Status (Mock) | Code | #1 |
+| **4** | Flutter-App: Änderungen anzeigen (alt → neu) je Datei | Code | #3 |
+| **2** | Motor wählen: restic / kopia / eigenes Verfahren (D5) | Entscheidung | keine |
+| **5** | Erstes echtes Backup auf `E:` (Repo + Snapshot) | Code/System | #7 + #2 |
+| **7** | Harddisk `E:` nach dem Vollformat prüfen und freigeben | Hardware | Nachtlauf 24.12. 00:00 |
+| **6** | Flutter-App: grafische Diff-Ansicht (GitHub-Stil) | Code, Prio 2 | #4 |
+| **8** | Konzept: mehrere Geräte auf denselben Stand (D11) | Konzept | nach #2 |
+
+**Sofort startbar (ohne Hardware):** #1, #3, #4, #2, #8.
+**Erst nach 24.12. 00:00:** #7, danach #5.
+
+**Noch kein Issue (bewusst klein, gehört in den Harddisk-Chat):**
+
+- 785-GiB-Partition der Seagate (`Index 4`) einsehen
+- Vollformat-Ursache eingrenzen (SATA-Tausch, Lauf mit Logging)

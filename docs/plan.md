@@ -32,7 +32,7 @@ Repo-Format.
 | Repo | `E:\backup-repo` | NTFS, 1,82 TiB, leer |
 | Quelle 1 | Windows: `K:\BACKUP`, `K:\BU-Data`, `K:\ai-hq`, `K:\homeBACKUP_RSYNC` | lokal, kein Transport nötig |
 | Quelle 2 | Linux: ausgewählte Ordner im WSL-Home | per SFTP, nur was wirklich gebraucht wird |
-| GUI | Phase 1: CLI + Web-GUI (FastAPI, wenige Seiten); Phase 2: Flutter-App | schneller Nutzen, gleiche Optik über Browser auf beiden Systemen |
+| GUI | **Flutter-Desktop** (Windows + Linux), entschieden als D4 | ein Code, gleiche Optik, später Android; **keine Web-GUI** |
 
 ## Schritte
 
@@ -79,14 +79,16 @@ bewiesen, ohne GUI.
   `catalog.json` schreibt.
 - CLI-Ausgabe: Quelle · letzter Snapshot · +neu/+geändert/−gelöscht · Größe.
 
-### S5 · Web-GUI (2–4 Tage)
+### S5 · Flutter-App-Gerüst (Tickets #1, #3, #4)
 
-- FastAPI: `/sources`, `/snapshots`, `/diff`, `/backup` (POST), `/restore` (POST)
-- Seite 1: Quellen mit Status; Seite 2: Änderungen je Quelle; Button „sichern"
+- `app/` anlegen, Mock-Daten nach `docs/api.md`
+- Screens: Backup-Ziel → Quellen → Änderungen (alt → neu)
+- `cd app && flutter analyze && flutter test`, Version in `app/pubspec.yaml`
 
-### S6 · Flutter-App (später)
+### S6 · Echte Anbindung + Diff-Ansicht (Tickets #5, #6)
 
-- gleiche API, Desktop-Build für Windows und Linux
+- Gegenseite nach `docs/api.md` mit Daten aus dem Motor (Ticket #2/#5)
+- grafische Diff-Ansicht im GitHub-Stil (Prio 2)
 
 ## Reihenfolge-Hinweis (Stand 23.12.2026)
 

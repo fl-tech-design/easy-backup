@@ -9,8 +9,8 @@ Auto-Backup: gesichert wird, was bewusst ausgelöst wird.
 |---|---|
 | Arbeitstitel | **Easy Backup** |
 | Stand | 2026-12-23 (Projektstart) |
-| Remote-Repo | noch keins (lokal `git init`, GitHub später) |
-| Status | Konzeptphase – Struktur und Entscheidungsgrundlage stehen |
+| Remote-Repo | **fl-tech-design/easy-backup** (public, `origin/main`) |
+| Status | Konzeptphase – Doku + Ticket-Plan stehen, App noch nicht angelegt |
 
 ## Warum ein eigenes Projekt
 
@@ -41,23 +41,27 @@ project_easy_backup/
 ├── .gitignore
 └── docs/
     ├── plan.md         # konkreter Umsetzungsplan S0–S6
+    ├── api.md          # API-Vertrag v1 (Felder, Endpunkte, Fehlercodes, Mock)
     ├── ticket-prompt.txt   # Arbeitsregeln/Ticket-Vorlage für dieses Repo
+    ├── startprompt.md      # Startprompt Flutter-Chat (Ticket #1)
+    ├── startprompt-harddisk.md  # Startprompt Hardware-Chat (E:, SMART)
     ├── optionen.md      # Auflistung aller Lösungswege (A–D) + Bewertung
     ├── system-inventar.md  # gemessene Fakten beider Systeme
     ├── architektur.md   # geplanter Aufbau, Datenfluss, Sicherheitsmodell
-    ├── entscheidungen.md   # ADR-Liste: entschieden / offen
+    ├── entscheidungen.md   # ADR-Liste D1–D11: entschieden / offen
     └── roadmap.md       # Meilensteine M0–M6
 ```
 
-Code-Ordner (`agent/`, `app/`, `scripts/`) werden erst angelegt, wenn die
-Entscheidungen in `docs/entscheidungen.md` stehen.
+Der Code-Ordner `app/` (Flutter) wird in **Ticket #1** angelegt – D4 ist
+entschieden: **Flutter, keine Web-GUI**.
 
 ## Nächste Schritte
 
-1. Offene Entscheidungen (Motor, GUI-Technologie, Transport, Umfang) festlegen.
-2. Snapshot-Motor auf `E:` einrichten und einen manuellen Push testen.
-3. Linux-Quellen (WSL-Home) über SFTP anbinden.
-4. Änderungs-/Diff-Ansicht, dann GUI-Prototyp.
+1. App-Gerüst in Flutter anlegen (Ticket #1), dann Quellen (#3) und
+   Änderungen (#4) – alles mit Mock-Daten.
+2. Motor entscheiden (Ticket #2), Repo auf `E:` + erstes Backup (#5), sobald
+   die Platte freigegeben ist (#7).
+3. Sync-Konzept mehrerer Geräte (#8), grafische Diff-Ansicht im GUI (#6).
 
 ## Verwandte Dokumente (außerhalb des Repos)
 

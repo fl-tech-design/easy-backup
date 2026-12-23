@@ -1,52 +1,69 @@
-# Startprompt (Übernahme in neuem Chat)
+# Startprompt für den Flutter-Chat (Ticket #1)
 
 Arbeitsverzeichnis: **`/home/tohan/project_easy_backup`** (WSL Ubuntu) ·
 Repo: **fl-tech-design/easy-backup** · Stand: 2026-12-23.
 
+> **Hier geht es nur um die App (Flutter).**
+> Festplatten, der Format-Lauf von `E:`, SMART-Werte und SOUNDSTATION-Wartung
+> gehören in den **eigenen Chat**: `docs/startprompt-harddisk.md`.
+> Bitte nicht in den App-Chat ziehen.
+
+## Prompt-Text (kopieren)
+
 ```text
-Neuer Chat – Projekt „Easy Backup" (Repo fl-tech-design/easy-backup), Arbeitsordner
-/home/tohan/project_easy_backup.
+Neuer Chat – Projekt „Easy Backup", Ticket #1 (Flutter-App).
+Arbeitsordner /home/tohan/project_easy_backup, Repo fl-tech-design/easy-backup.
 
 Einstieg in dieser Reihenfolge:
-1. PROJECT.md lesen (Projektgedächtnis: Systeme, Laufwerke, Stand, Probleme, Arbeitsweise).
-2. docs/ticket-prompt.txt lesen (unsere Regeln: Buttons, nie raten, read-only Bericht
-   zuerst, keine Commits/Pushes ohne Freigabe, Versions-Bump bestätigen lassen).
-3. Je nach Bedarf: docs/plan.md (S0–S6), docs/entscheidungen.md (D1–D10),
-   docs/architektur.md (Entwurf), docs/system-inventar.md (Messwerte + Fallstricke).
+1. PROJECT.md lesen (Projektgedächtnis).
+2. docs/ticket-prompt.txt lesen (Arbeitsregeln: Buttons, nie raten,
+   read-only Bericht zuerst, keine Commits/Pushes ohne Freigabe).
+3. docs/api.md lesen – das ist der API-Vertrag, gegen den die App gebaut wird
+   (Mock-Daten mit genau denselben Feldern).
 4. Ticket holen: gh issue view 1 -R fl-tech-design/easy-backup --comments
 
-Erste Aufgabe: Ticket #1 „Flutter-App: Backup-Strategie – Geräte- und
-Ziel-Datenträger-Auswahl (+ Mobile)". Read-only Bericht zuerst, dann Act-Mode mit
-Buttons. Ziel dieser Ausbaustufe: Flutter-Projekt anlegen (app/), Screen
-„Quellen → Ziel-Datenträger" mit Mock-Daten lauffähig, API-Vertrag in docs/api.md,
-Architektur-Entscheidung als ADR. Motoren/Transport (D5/D6) sind noch OFFEN –
-nicht raten, sondern Buttons vorlegen.
+Aufgabe: Flutter-Projekt app/ anlegen, Screen „Quellen → Ziel-Datenträger"
+mit den Mock-Daten aus docs/api.md lauffähig machen (kein Motor, kein Netz).
+Danach flutter analyze + flutter test, plus Testbeschreibung
+„1 Quelle + 1 Platte" (Schritte + erwartetes Ergebnis).
 
-Zusätzlich zuerst prüfen (kurz, ohne Änderungen):
-- Lief der Vollformat-Lauf von E: um 24.12. 00:00 durch? (Task FormatE_Voll, PID-Log)
-- SMART der WD Red (Zielplatte): 5, 197, 198, 199
-
-Randbedingungen:
-- Kein Auto-Backup, kein Cloud-Transport, keine VM.
-- E: wird möglicherweise gerade formatiert → kein restic init / keine Schreibzugriffe
-  auf E:, bis der Zustand eindeutig NTFS ist.
-- SOUNDSTATION-Zugang nur: ssh aihq01-server-host (Key, key-only). PowerShell-Aufrufe
-  hängen teils → Ersatzbefehle in docs/system-inventar.md.
-- Repo ist public: keine Passwörter/Tokens/Schlüssel.
-- Änderungen an SOUNDSTATION zusätzlich mit Rückbaubefehl in
-  /home/tohan/backups/soundstation-aenderungen.md dokumentieren.
+Wichtig:
+- Die App spricht NIEMALS selbst mit einer Festplatte. Sie liest JSON:
+  erst Mock, später vom Agenten (siehe docs/api.md).
+- Grundsatzfragen stehen in docs/entscheidungen.md. Nicht raten – bei Bedarf
+  Buttons mit 2–5 Optionen vorlegen.
+- Kein restic, kein Schreibzugriff auf E:, keine Änderungen an SOUNDSTATION.
+- Repo ist public: keine Passwörter, Tokens, Schlüssel.
+- App-Version steht in app/pubspec.yaml; Bump vor dem Build per Button
+  bestätigen lassen.
 ```
+
+## Die Entscheidungsliste (D1–D10) in einfacher Sprache
+
+`docs/entscheidungen.md` ist eine **Liste von Grundsatzfragen mit Nummern**.
+„D4 ist offen" heißt nichts anderes als: **Frage Nummer 4 dieser Liste ist
+noch nicht beantwortet.**
+
+| Nr. | Frage in einfachen Worten | Stand |
+|---|---|---|
+| D1 | Wird die alte VM als Backup-Knoten genutzt? | **nein** (verworfen) |
+| D2 | Wohin wird gesichert? | **`E:` (BUDISC, NTFS)** |
+| D3 | Automatisch sichern? | **nein** – nur auf Auslösung |
+| D4 | **Womit wird die Oberfläche gebaut?** (Flutter oder Web) | Prinzip ja (Win+Linux gleich); Technik: Ticket #1 setzt **Flutter** – noch nicht als Entscheidung notiert |
+| D5 | **Welches Programm macht die Sicherung („Motor")?** | offen (Vorschlag: restic) |
+| D6 | **Wie kommen die Daten zum Ziel („Transport")?** | offen (Vorschlag: SSH/SFTP) |
+| D7 | Welche Ordner werden gesichert? | offen |
+| D8 | GitHub-Remote | faktisch erledigt (existiert, public) |
+| D9 | Wie viele Sicherungen aufbewahren? | offen |
+| D10 | Was wird **nicht** gesichert? | offen |
+
+**„Motor-neutral"** bedeutet: `docs/api.md` beschreibt nur **Felder und
+Endpunkte**, nicht das Programm dahinter. Deshalb lässt sich die App mit
+Mock-Daten bauen, bevor D5/D6 beantwortet sind.
 
 ## Warum dieser Text
 
-- Er zwingt den neuen Agenten zuerst in die Doku (`PROJECT.md`), statt das Repo
-  komplett zu durchsuchen.
-- Er nennt das Ticket mit Nummer, damit der Scope klar ist.
-- Er nennt die harten Randbedingungen, die in diesem System schon einmal zu
-  Fehlschlägen geführt haben (hängende PowerShell-Aufrufe, laufendes Format).
-
-## Wenn wir stattdessen den Motor zuerst machen
-
-Ticket #1 setzt die **App** voraus. Falls zuerst die Gegenseite gebaut werden
-soll, lautet die Reihenfolge im Startprompt stattdessen: erst D5/D6 entscheiden,
-dann `docs/plan.md` S1/S2 (restic-Repo auf `E:`), dann Ticket #1.
+- Er zwingt den neuen Agenten zuerst in die Doku (`PROJECT.md`), statt das
+  ganze Repo zu durchsuchen.
+- Er nennt das Ticket mit Nummer, damit der Scope klar ist (`#1`).
+- Er hält Hardware-Themen draußen – die hatten im App-Chat nichts zu suchen.

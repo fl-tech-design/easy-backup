@@ -30,10 +30,10 @@ Aufwandsschätzungen sind grob und beziehen sich auf Assistenz durch den Agenten
 - Scan/Manifest + Anzeige „neu / geändert / gelöscht" pro Quelle
 - Anzeige als CLI-Tabelle (Grundlage für die GUI)
 
-## M4 · GUI-Prototyp (ca. 2–4 Tage)
+## M4 · Flutter-App (Tickets #1, #3, #4)
 
-- Entscheidung Flutter-Desktop vs. Web-GUI (D4)
-- Ansicht: Quellen, letzter Snapshot, Änderungen, Buttons „sichern"/„zurückholen"
+- Gerüst `app/` mit Mock-Daten – **D4 ist entschieden: Flutter, kein Web**
+- Ansicht: Ziele, Quellen, letzter Snapshot, Änderungen (alt → neu)
 - Ziel: auf Windows **und** Linux gleich aussehend
 
 ## M5 · Wiederherstellen & Prüfen (ca. 1 Tag)
