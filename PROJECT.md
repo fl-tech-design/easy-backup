@@ -3,10 +3,10 @@
 > **Einstiegspunkt für neue Chats.** Der Agent hält diese Datei bei jeder
 > Änderung aktuell (Stand, Versionen, Probleme, Issues). Wer hier neu einsteigt:
 > erst diese Datei lesen, dann loslegen – der Rest des Repos muss nur bei Bedarf
-> nachgeschaut werden. Stand: 2026-12-23, 19:15 (Ticket #3 im Code fertig:
-> **Quellen-Screen** mit Ziel-Zuordnung und Status-Karte, GUI **0.2.0**;
-> Issue #3 noch offen). Davor: Ticket #2 – **eigenes Chunk-Format**,
-> Spezifikation `docs/format.md` v1, Issue #2 CLOSED.
+> nachgeschaut werden. Stand: 2026-12-23, 19:20 (Ticket #3 abgeschlossen:
+> **Quellen-Screen** mit Ziel-Zuordnung und Status-Karte, GUI **0.2.0**,
+> Issue #3 CLOSED, Commit `e33e283`). Davor: Ticket #2 – **eigenes
+> Chunk-Format**, Spezifikation `docs/format.md` v1, Issue #2 CLOSED.
 
 ## Versionen (getrennt!)
 
@@ -110,8 +110,9 @@ Mock-Daten).
 - **Auswahl-Ablage (eigene JSON-Datei, keine DB, kein `shared_preferences`):**
   Linux `~/.config/easy_backup/selection.json`, Windows
   `%APPDATA%\easy_backup\selection.json`, Inhalt `{"target_id":…,"saved_at":…}`.
-- **Ticket #3 im Code fertig (23.12., GUI 0.2.0, Issue noch offen):**
-  Screen „Quellen" mit Anlegen, Ziel-Zuordnung und Status-Karte.
+- **Ticket #3 fertig und abgeschlossen (23.12., GUI 0.2.0, Issue #3 CLOSED,
+  Commit `e33e283`):** Screen „Quellen" mit Anlegen, Ziel-Zuordnung und
+  Status-Karte.
   * `lib/models/source.dart` (`Source`, `SourceKind` local/remote, `toJson`,
     `suggestId` aus dem Pfad), `lib/models/job.dart` (`Job`, `JobMode`,
     `JobState`, `JobResult`), `lib/models/source_status.dart`
@@ -194,13 +195,12 @@ Mock-Daten).
 
 ## Backlog (GitHub Issues)
 
-**Stand 23.12. 19:15: acht Issues – #1 und #2 CLOSED; #3 im Code fertig
-(GUI 0.2.0), noch offen; sechs Issues offen.**
+**Stand 23.12. 19:20: acht Issues – #1, #2 und #3 CLOSED, fünf offen.**
 
 | # | Titel | Art | Abhängigkeit |
 |---|---|---|---|
 | **1** | Flutter-App: Gerüst + Start-Screen „Backup-Ziel wählen" (Mock) | Code | keine – **Einstieg**, fertig 23.12. (CLOSED) |
-| **3** | Flutter-App: Backup-Ordner (Quelle) wählen + Status (Mock) | Code | #1 – **fertig 23.12. im Code** (GUI 0.2.0), Issue noch offen |
+| **3** | Flutter-App: Backup-Ordner (Quelle) wählen + Status (Mock) | Code | #1 – **fertig 23.12.** (GUI 0.2.0, Commit `e33e283`, CLOSED) |
 | **4** | Flutter-App: Änderungen anzeigen (alt → neu) je Datei | Code | #3 |
 | **2** | Motor wählen: restic / kopia / eigenes Verfahren (D5) | Entscheidung | keine – **fertig 23.12.: eigenes Chunk-Format** (Commit `22c1c77`, CLOSED) |
 | **5** | Erstes echtes Backup auf `E:` (Repo anlegen + Snapshot) – **eigenes Format**, kein `restic init` | Code/System | #7 + #2 |
