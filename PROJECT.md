@@ -267,7 +267,8 @@ Mock-Daten).
 
 ## Ticketabschluss #5 (23.12.2026)
 
-`Erstes echtes Backup auf E: schreiben` ist **erfüllt und geschlossen**: eigenes
+`Erstes echtes Backup auf E: schreiben` ist **erfüllt und geschlossen**
+(Motor-Commit `1866e62`, Doku-Commit `e37d934`): eigenes
 Chunk-Format (Motor 0.1.0), Transport per System-OpenSSH (D6), `complete`-
 Snapshot in `E:\Backup 01`, zweiter Lauf ohne neue Blöcke, Restore-Stichprobe
 hashgleich auf dem Client, `verify` grün. **Nicht** Teil dieses Tickets und in
