@@ -3,8 +3,8 @@
 > **Einstiegspunkt für neue Chats.** Der Agent hält diese Datei bei jeder
 > Änderung aktuell (Stand, Versionen, Probleme, Issues). Wer hier neu einsteigt:
 > erst diese Datei lesen, dann loslegen – der Rest des Repos muss nur bei Bedarf
-> nachgeschaut werden. Stand: 2026-12-23, 19:30 (Ticket #2 entschieden:
-> **eigenes Chunk-Format**, Spezifikation `docs/format.md` v1).
+> nachgeschaut werden. Stand: 2026-12-23, 19:45 (Ticket #2 abgeschlossen:
+> **eigenes Chunk-Format**, Spezifikation `docs/format.md` v1, Issue #2 CLOSED).
 
 ## Versionen (getrennt!)
 
@@ -168,14 +168,14 @@ Mock-Daten).
 
 ## Backlog (GitHub Issues)
 
-**Stand 23.12. 18:10: acht Issues, alle kurz und in sich abgeschlossen.**
+**Stand 23.12. 19:45: acht Issues – #1 und #2 CLOSED, sechs offen.**
 
 | # | Titel | Art | Abhängigkeit |
 |---|---|---|---|
 | **1** | Flutter-App: Gerüst + Start-Screen „Backup-Ziel wählen" (Mock) | Code | keine – **Einstieg**, fertig 23.12. (CLOSED) |
 | **3** | Flutter-App: Backup-Ordner (Quelle) wählen + Status (Mock) | Code | #1 |
 | **4** | Flutter-App: Änderungen anzeigen (alt → neu) je Datei | Code | #3 |
-| **2** | Motor wählen: restic / kopia / eigenes Verfahren (D5) | Entscheidung | keine – **entschieden 23.12.: eigenes Chunk-Format**, Issue wird nach dem Commit geschlossen |
+| **2** | Motor wählen: restic / kopia / eigenes Verfahren (D5) | Entscheidung | keine – **fertig 23.12.: eigenes Chunk-Format** (Commit `22c1c77`, CLOSED) |
 | **5** | Erstes echtes Backup auf `E:` (Repo anlegen + Snapshot) – **eigenes Format**, kein `restic init` | Code/System | #7 + #2 |
 | **7** | Harddisk `E:` nach dem Vollformat prüfen und freigeben | Hardware | Nachtlauf 24.12. 00:00 |
 | **6** | Flutter-App: grafische Diff-Ansicht (GitHub-Stil) | Code, Prio 2 | #4 |
