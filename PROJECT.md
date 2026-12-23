@@ -3,7 +3,7 @@
 > **Einstiegspunkt für neue Chats.** Der Agent hält diese Datei bei jeder
 > Änderung aktuell (Stand, Versionen, Probleme, Issues). Wer hier neu einsteigt:
 > erst diese Datei lesen, dann loslegen – der Rest des Repos muss nur bei Bedarf
-> nachgeschaut werden. Stand: 2026-12-23, 18:10 (Ticket #1 umgesetzt, Abnahme offen).
+> nachgeschaut werden. Stand: 2026-12-23, 18:20 (Ticket #1 fertig, Issue geschlossen).
 
 ## Versionen (getrennt!)
 
@@ -81,7 +81,8 @@ Mock-Daten).
 - **`docs/api.md` liegt als Entwurf** – API-Vertrag v1, motor-neutral: Objekte,
   Endpunkte, Fehlercodes, Mock-Daten. Bewusst **nicht** entschieden: Port,
   Authentifizierung, Agent-vs.-direkter-Motor.
-- **Ticket #1 umgesetzt (23.12. 18:07), Abnahme offen:** `app/` ist ein
+- **Ticket #1 fertig und abgeschlossen (23.12., Issue #1 CLOSED, Commit
+  `cf7c3d8`):** `app/` ist ein
   Flutter-Projekt (0.1.0, Linux + Windows) mit Start-Screen „Backup-Ziel
   wählen" auf Mock-Daten – keine Fremdpakete. `flutter analyze`: 0 Issues,
   `flutter test`: 36 grün, `flutter build linux --debug` erfolgreich.
@@ -157,7 +158,7 @@ Mock-Daten).
 
 | # | Titel | Art | Abhängigkeit |
 |---|---|---|---|
-| **1** | Flutter-App: Gerüst + Start-Screen „Backup-Ziel wählen" (Mock) | Code | keine – **Einstieg**, umgesetzt 23.12., Abnahme offen |
+| **1** | Flutter-App: Gerüst + Start-Screen „Backup-Ziel wählen" (Mock) | Code | keine – **Einstieg**, fertig 23.12. (CLOSED) |
 | **3** | Flutter-App: Backup-Ordner (Quelle) wählen + Status (Mock) | Code | #1 |
 | **4** | Flutter-App: Änderungen anzeigen (alt → neu) je Datei | Code | #3 |
 | **2** | Motor wählen: restic / kopia / eigenes Verfahren (D5) | Entscheidung | keine |
@@ -166,7 +167,7 @@ Mock-Daten).
 | **6** | Flutter-App: grafische Diff-Ansicht (GitHub-Stil) | Code, Prio 2 | #4 |
 | **8** | Konzept: mehrere Geräte auf denselben Stand (D11) | Konzept | nach #2 |
 
-**Sofort startbar (ohne Hardware):** #1, #3, #4, #2, #8.
+**Sofort startbar (ohne Hardware):** #3, #4, #2, #8.
 **Erst nach 24.12. 00:00:** #7, danach #5.
 
 **Noch kein Issue (bewusst klein, gehört in den Harddisk-Chat):**
