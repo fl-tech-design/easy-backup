@@ -108,9 +108,15 @@ ausgelöst und läuft per SSH/SFTP (D6) gegen das Repo auf `E:`.
   zeilenweise Zusammenführung.
 - **Ein Schreiber gleichzeitig:** zwei Geräte laufen hintereinander; keine
   Warteschlange, kein Server.
-- **Durchsatz:** 1,9 MB/s hoch / 2,9 MB/s runter (gemessen, 2,4 GHz) → 120 GB
-  ≈ 11–17 h je Richtung. Ohne Delta-Push (#10) überträgt jeder `push` alle
-  Repo-Dateien erneut.
+- **Durchsatz:** 1,9 MB/s hoch / 2,9 MB/s runter (gemessen 23.12., 2,4 GHz) →
+  120 GB ≈ 11–17 h je Richtung. Die Messung über 5 GHz und Kabel steht noch aus.
+- **Delta-Push (umgesetzt, Motor 0.2.0, Ticket #10):** `push` liest die Größen am
+  Ziel (`sftp ls -l` je Ordner) und überträgt nur Dateien, die dort fehlen oder
+  eine andere Größe haben; `push --full` erzwingt die vollständige Übertragung.
+  Ist die Ziel-Liste nicht lesbar, wird alles gesendet (nie unvollständig).
+  Jeder Lauf schreibt `files_sent`/`bytes_sent`/`files_skipped` nach
+  `logs/jobs.jsonl`. Der **erste** Lauf einer großen Quelle bleibt langsam –
+  dort hilft nur Kabel/5 GHz.
 - **Holen nur auf Datei-/Repo-Ebene:** Block-Dedupe ist im Format angelegt
   (Snapshots teilen Blöcke), selektives **Block**-Holen ist nicht umgesetzt
   (#10).

@@ -23,7 +23,7 @@ from eb_transfer import TransferError, collect_files, pull, push, split_remote
 from eb_util import human_bytes
 
 #: Agent-Version (getrennt von GUI und Format, `docs/format.md` § 18).
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 
 #: Exit-Codes laut Format § 15.
 EXIT_OK = 0
@@ -95,8 +95,15 @@ def cmd_backup(args: argparse.Namespace) -> int:
         transfer = push(repo.root, host, path)
         payload["transfer"] = transfer
         lines.append(
-            "Transport: %d Dateien (%s) nach %s"
-            % (transfer["files"], human_bytes(transfer["bytes"]), transfer["remote"])
+            "Transport: %d von %d Dateien (%s von %s) nach %s · %d unverändert"
+            % (
+                transfer["files"],
+                transfer["files_total"],
+                human_bytes(transfer["bytes"]),
+                human_bytes(transfer["bytes_total"]),
+                transfer["remote"],
+                transfer["files_skipped"],
+            )
         )
     _emit(payload, args.json, lines)
     return EXIT_OK
@@ -189,15 +196,21 @@ def cmd_index_rebuild(args: argparse.Namespace) -> int:
 
 def cmd_push(args: argparse.Namespace) -> int:
     host, path = split_remote(args.remote)
-    result = push(args.repo, host, path)
-    _emit(
-        {"ok": True, "transfer": result},
-        args.json,
-        [
-            "Übertragen: %d Dateien (%s) → %s"
-            % (result["files"], human_bytes(result["bytes"]), result["remote"])
-        ],
-    )
+    result = push(args.repo, host, path, force=args.full)
+    lines = [
+        "Übertragen: %d von %d Dateien (%s von %s), %d unverändert übersprungen → %s"
+        % (
+            result["files"],
+            result["files_total"],
+            human_bytes(result["bytes"]),
+            human_bytes(result["bytes_total"]),
+            result["files_skipped"],
+            result["remote"],
+        )
+    ]
+    if args.full:
+        lines.append("Vollständig übertragen (--full): Delta-Push war aus.")
+    _emit({"ok": True, "transfer": result}, args.json, lines)
     return EXIT_OK
 
 
@@ -259,8 +272,9 @@ def build_parser() -> argparse.ArgumentParser:
     item = common("index-rebuild", "Index aus den Packs neu bauen")
     item.set_defaults(handler=cmd_index_rebuild)
 
-    item = common("push", "Repo auf das Ziel übertragen")
+    item = common("push", "Repo auf das Ziel übertragen (nur Geändertes, Delta)")
     item.add_argument("--remote", required=True, help="host:/pfad (z. B. host:/E:/Backup 01)")
+    item.add_argument("--full", action="store_true", help="alles übertragen, auch unveränderte Dateien")
     item.set_defaults(handler=cmd_push)
 
     item = common("pull", "Dateien vom Ziel holen")

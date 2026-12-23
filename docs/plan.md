@@ -82,8 +82,9 @@ python main.py verify --repo <repo-pfad>
 | Pack-Größe | 420 169 B → **11 602 B** (deflate) |
 | `blocks_new` 1. Lauf | 2 |
 | `blocks_new` 2. Lauf | **0** (Leerlauf bestätigt) |
-| Transport | 10 Dateien / 49 KB nach `E:\Backup 01` |
+| Transport | 10 Dateien / 49 KB nach `E:\Backup 01` (Motor 0.1.0: immer das ganze Repo) |
 | Durchsatz WLAN | 1,9 MB/s hoch / 2,9 MB/s runter → Ticket #10 |
+| Delta-Push (Motor 0.2.0) | nur Dateien mit anderer Größe; Ziel-Liste per `sftp ls -l`, Messwert in `logs/jobs.jsonl` |
 | Fehlerliste | keine |
 
 Damit ist die Machbarkeit bewiesen – ohne GUI (und zusätzlich mit GUI 0.5.0,

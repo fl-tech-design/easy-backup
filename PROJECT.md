@@ -3,9 +3,13 @@
 > **Einstiegspunkt für neue Chats.** Der Agent hält diese Datei bei jeder
 > Änderung aktuell (Stand, Versionen, Probleme, Issues). Wer hier neu einsteigt:
 > erst diese Datei lesen, dann loslegen – der Rest des Repos muss nur bei Bedarf
-> nachgeschaut werden. Stand: 2026-12-23, 23:35 (**D11-Konzept für mehrere
+> nachgeschaut werden. Stand: 2026-12-23, 23:55 (**Delta-Push im Transport**,
+> Motor **0.2.0**: `push` sendet nur Dateien mit abweichender Größe, `--full`
+> erzwingt alles, Messwert in `logs/jobs.jsonl` – Ticket #10 Schritt 3; Schritt
+> 1/2/4 offen). Davor: **D11-Konzept für mehrere
 > Geräte**: bidirektional mit Original-Knoten, Konfliktkopie statt Überschreiben,
-> wöchentliche Offline-Kopie – Doku, kein Code; **Issue #8 CLOSED**). Davor:
+> wöchentliche Offline-Kopie – Doku, kein Code; **Issue #8 CLOSED**). Weiter
+> davor:
 > **Grafische Diff-Ansicht** (zwei Spalten alt/neu,
 > Umschalter „vereint", 1-MiB-Grenze, GUI **0.6.0**, **Issue #6 CLOSED**),
 > erster echter Lauf (Motor **0.1.0**, `E:\Backup 01`, **Issue #5 CLOSED**,
@@ -16,7 +20,7 @@
 
 | Komponente | Version | Ort |
 |---|---|---|
-| **Agent** (Backend/CLI) | **0.1.0** | `agent/VERSION` + Konstante in `agent/main.py` |
+| **Agent** (Backend/CLI) | **0.2.0** | `agent/VERSION` + Konstante in `agent/main.py` |
 | **Repo-Format** | **1** | `format_version` in `repo.json` – Spezifikation `docs/format.md` |
 | **GUI** (Flutter) | **0.6.0** | `app/pubspec.yaml` + `appVersion` in `app/lib/main.dart` |
 
@@ -84,6 +88,34 @@ Mock-Daten).
 
 ## Aktueller Stand
 
+- **Ticket #10, Schritt 3 „Delta-Push" (23.12., Motor 0.1.0 → 0.2.0):**
+  `push` überträgt nur noch Dateien, die am Ziel fehlen oder eine **andere
+  Größe** haben (Packs sind nach `seal_packs()` unveränderlich, Snapshots/
+  Manifeste je Lauf neu).
+  * `agent/eb_transfer.py`: neu `parse_listing()` (wertet `sftp ls -l` streng
+    aus – Ordner, `sftp>`-Echo und Fehlerzeilen fallen weg), `local_sizes()`,
+    `plan_push()` (rein rechnerisch, damit ohne Netz prüfbar), `remote_sizes()`
+    (ein `ls -l` je Ordner, führendes `-` lässt Fehler übergehen), 
+    `_log_transfer()` → `logs/jobs.jsonl` (`kind: transfer`, `files_sent`,
+    `bytes_sent`, `files_skipped`, `files_total`, `delta`).
+    `push(..., force=False)`: Ist die Ziel-Liste nicht lesbar, wird **alles**
+    gesendet – nie ein unvollständiger Push. Ergebnis: `files`/`bytes` =
+    tatsächlich übertragen, dazu `files_total`/`bytes_total`/`files_skipped`.
+  * `agent/main.py`: `push --full` (Notausgang, alles übertragen); Textzeilen
+    „X von Y Dateien (A von B), N unverändert übersprungen".
+  * **Prüfstand:** `python3 -m unittest discover -s tests -t .` → **39 Tests
+    grün** (vorher 20; neu `tests/test_transfer.py` mit 19 Fällen: Listing-
+    Parser 6, Delta-Entscheidung 5, Ziel-Liste 2, `push` 6). `--version` zeigt
+    `Easy Backup Motor 0.2.0`.
+  * **Gegen die Realität geprüft (read-only):** `sftp`-Listing auf
+    SOUNDSTATION liefert `drwx****** 1 - - 0 Dec 23 20:43 index` /
+    `-rw-****** 1 - - 271 Dec 23 20:53 repo.json` → Parser liest
+    `{'repo.json': 271}`, Ordner werden verworfen.
+  * **Echter Delta-Nachweis auf `E:` steht aus** (Vollformat 24.12. 00:00 löscht
+    das Repo). **Offen in #10:** Schritt 1 (5 GHz/Kabel messen), Schritt 2
+    (`ssh -c`, `Compression=no`), Schritt 4 (parallele Kompression – CPU ist
+    nicht der Flaschenhals). GUI bleibt unverändert gültig (liest `files`/
+    `bytes`, Label „Übertragen" stimmt jetzt genauer).
 - **Ticket #8, Konzept D11 (23.12., nur Doku – kein Code, kein Versions-Bump,
   Commit `3ec5e99`, **Issue #8 CLOSED**):**
   mehrere Geräte auf demselben Stand (Doku `docs/architektur.md` → „Mehrere
@@ -312,7 +344,7 @@ Mock-Daten).
 | 6 | Index-Verlust → `index rebuild` → `verify` grün | `test_index_verlust_und_neuaufbau` | ✅ |
 | 7 | Diff neu/geändert/gelöscht, `--dry-run` ohne Schreibzugriff | `test_diff_erkennt_neu_geaendert_geloescht`; `diff` schreibt nie ins Repo | ✅ |
 | 8 | Restore ohne `--force` überschreibt nicht; Repo nie Ziel | `test_restore_ueberschreibt_nicht_ohne_force`, `test_restore_ziel_darf_nicht_das_repo_sein` | ✅ |
-| 9 | Nur Standardbibliothek | frische `.venv` (`python3 -m venv`), 20/20 grün; Importe: `argparse, calendar, json, os, socket, sqlite3, struct, subprocess, sys, tempfile, time, zlib, hashlib, datetime` | ✅ |
+| 9 | Nur Standardbibliothek | frische `.venv` (`python3 -m venv`), 39/39 grün (23.12., Motor 0.2.0); Importe: `argparse, calendar, json, os, socket, sqlite3, struct, subprocess, sys, tempfile, time, zlib, hashlib, datetime` | ✅ |
 | 10 | Tests ohne Installation (`unittest`, kein `pytest`) | `cd agent && python3 -m unittest discover -s tests -t .` | ✅ |
 
 **Offen bleibt bewusst:** Punkt 5 mit echtem Abbruch (Prozess `kill` bei > 1 GB)
@@ -335,8 +367,10 @@ Ziel), #13 (Manifest als Block), #14 (3D-Konzept), #10 (Durchsatz/Delta-Push).
 0b. **Manifeste werden (noch) nicht als Block gespeichert** (Format § 10 Punkt 3
    – Struktur-Dedupe). Bewusst offen gelassen, kein Korrektheitsproblem:
    Manifeste liegen als Datei in `manifests/`. Gehört in ein Folgeticket.
-0c. **Push lädt immer alle Repo-Dateien neu** (kein Delta). Für kleine Repos
-   unkritisch; bei GiB-Packs verschwendet es WLAN-Zeit. Folgeticket.
+0c. ~~**Push lädt immer alle Repo-Dateien neu** (kein Delta)~~ → **erledigt
+   23.12., Motor 0.2.0:** Delta-Push über Größenvergleich (Ticket #10,
+   Schritt 3). Offen dort nur noch Schritt 1 (5 GHz/Kabel), 2 (`ssh -c`),
+   4 (parallele Kompression).
 1. **Vollformat `E:` blieb hängen** (23.12.): 109,95 GB (5,4 %) geschrieben, dann
    dauerhaft 0 B/s (Prozess-I/O-Zähler konstant, `DiskWriteBytesPerSec = 0`,
    keine neuen Disk-Events). Abgebrochen, Neustart, **Quickformat erfolgreich**.
@@ -377,8 +411,9 @@ Ziel), #13 (Manifest als Block), #14 (3D-Konzept), #10 (Durchsatz/Delta-Push).
 
 ## Übergabe an den nächsten Chat (Stand 23.12., 21:30)
 
-**Zustand:** Motor **0.1.0** steht (`agent/`, 20 Tests grün, nur
-Standardbibliothek, 3.9 + 3.12), Transport ist **SSH/SFTP** (D6 entschieden),
+**Zustand:** Motor **0.2.0** steht (`agent/`, 39 Tests grün, nur
+Standardbibliothek, 3.9 + 3.12), Transport ist **SSH/SFTP** (D6 entschieden)
+mit **Delta-Push** (#10 Schritt 3),
 `E:\Backup 01` enthält ein echtes Repo mit Snapshot des `Testordner1`.
 GUI **0.6.0** mit aktivem „Sichern" und zwei-spaltiger Diff-Ansicht (#6).
 `main` == `origin/main` (Stand vor diesem Commit), Arbeitsverzeichnis enthält
@@ -387,7 +422,7 @@ die neuen Dateien.
 **Loslegen im neuen Chat:**
 ```bash
 cd /home/tohan/project_easy_backup/agent
-python3 -m unittest discover -s tests -t .     # muss 20 Tests grün sein
+python3 -m unittest discover -s tests -t .     # muss 39 Tests grün sein
 
 cd ../app
 flutter analyze            # muss 0 Issues sein
@@ -424,14 +459,16 @@ SOUNDSTATION ablegen (Rückbaubefehl dokumentieren), dort `verify` und `pull`
 + `restore` auf Windows laufen lassen; (b) **#11** – echte Repo-Daten in die
 GUI, damit die Diff-Ansicht aus #6 auf echten Manifesten läuft; (c)
 **WLAN-Durchsatz** (5 GHz/Kabel) vor dem ersten großen Lauf; (d)
-Manifest-Dedupe (§ 10 Punkt 3) und Delta-Push; (e) **Sync-Code nach D11**
-(Drei-Wege-Vergleich + Konfliktkopie, eigenes Ticket).
+Manifest-Dedupe (§ 10 Punkt 3) – Delta-Push ist erledigt (#10 Schritt 3);
+(e) **Sync-Code nach D11** (Drei-Wege-Vergleich + Konfliktkopie, eigenes Ticket).
 
 ## Backlog (GitHub Issues)
 
-**Stand 23.12. 23:35: vierzehn Issues – #1, #2, #3, #4, #5, #6, #8 und #9
+**Stand 23.12. 23:55: vierzehn Issues – #1, #2, #3, #4, #5, #6, #8 und #9
 CLOSED; #7 und #10–#14 offen.** #8: Konzept liegt vor (D11 entschieden), Code
 für den Abgleich fehlt (eigenes Ticket). #6 läuft bis #11 auf Mock-Daten.
+**#10:** Schritt 3 (Delta-Push) am 23.12. umgesetzt (Motor 0.2.0) – Issue bleibt
+offen, bis Schritt 1/2/4 gemessen und dokumentiert sind.
 Neu angelegt am 23.12.: **#10** Durchsatz/Delta-Push, **#11** GUI auf echten
 Repo-Daten, **#12** Restore vom Ziel beweisen, **#13** Manifest als Block,
 **#14** Konzept 3D-Objekte vergleichen.
@@ -448,8 +485,10 @@ Repo-Daten, **#12** Restore vom Ziel beweisen, **#13** Manifest als Block,
 | **8** | Konzept: mehrere Geräte auf denselben Stand (D11) | Konzept | nach #2 – **fertig 23.12.** (D11 entschieden: bidirektional + Konfliktkopie, `docs/architektur.md`, **CLOSED**) |
 | **9** | GUI: Dark Mode (Standard dunkel, umschaltbar auf hell) | Code | nach #1/#3 – **fertig 23.12.** (GUI 0.3.0, Commit `fee458f`, CLOSED) |
 
-**Sofort startbar (ohne Hardware):** Sync-Code nach D11, Manifest-Dedupe (#13),
-Delta-Push (#10).
+**Sofort startbar (ohne Hardware):** Sync-Code nach D11, Manifest-Dedupe (#13).
+**#10:** Schritt 3 (Delta-Push) ist erledigt; offen bleiben die Messungen
+(5 GHz/Kabel, `ssh -c`) und die parallele Kompression – ohne Hardware nicht
+sinnvoll zu erledigen.
 **Erst nach 24.12. 00:00:** #7; danach Wiederaufbau von `E:\Backup 01`.
 
 **Noch kein Issue (bewusst klein, gehört in den Harddisk-Chat):**
