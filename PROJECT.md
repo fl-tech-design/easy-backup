@@ -3,11 +3,12 @@
 > **Einstiegspunkt für neue Chats.** Der Agent hält diese Datei bei jeder
 > Änderung aktuell (Stand, Versionen, Probleme, Issues). Wer hier neu einsteigt:
 > erst diese Datei lesen, dann loslegen – der Rest des Repos muss nur bei Bedarf
-> nachgeschaut werden. Stand: 2026-12-23, 22:00 (**Erster echter Lauf**:
-> Motor **0.1.0** gebaut, Testordner über die App nach `E:\Backup 01` gesichert,
-> GUI **0.5.0**, D6 entschieden, **Issue #5 CLOSED**). Davor: Änderungen-Screen
-> (#4, GUI 0.4.0), Dark Mode (#9), Quellen-Screen (#3), eigenes Chunk-Format
-> (#2, D5).
+> nachgeschaut werden. Stand: 2026-12-23, 21:30 (**Grafische Diff-Ansicht**
+> umgesetzt: zwei Spalten alt/neu, Umschalter „vereint", 1-MiB-Grenze,
+> GUI **0.6.0**, Ticket #6 – Issue noch offen). Davor: erster echter Lauf
+> (Motor **0.1.0**, `E:\Backup 01`, **Issue #5 CLOSED**, GUI 0.5.0),
+> Änderungen-Screen (#4, GUI 0.4.0), Dark Mode (#9), Quellen-Screen (#3),
+> eigenes Chunk-Format (#2, D5).
 
 ## Versionen (getrennt!)
 
@@ -15,7 +16,7 @@
 |---|---|---|
 | **Agent** (Backend/CLI) | **0.1.0** | `agent/VERSION` + Konstante in `agent/main.py` |
 | **Repo-Format** | **1** | `format_version` in `repo.json` – Spezifikation `docs/format.md` |
-| **GUI** (Flutter) | **0.5.0** | `app/pubspec.yaml` + `appVersion` in `app/lib/main.dart` |
+| **GUI** (Flutter) | **0.6.0** | `app/pubspec.yaml` + `appVersion` in `app/lib/main.dart` |
 
 Regel: **Jede Änderung an einer Komponente = eigener Versions-Bump**, nie
 dieselbe Nummer für Agent und GUI. Bump wird vor dem Build per Button bestätigt.
@@ -81,6 +82,30 @@ Mock-Daten).
 
 ## Aktueller Stand
 
+- **Ticket #6, grafische Diff-Ansicht (23.12., GUI 0.6.0, Issue noch offen):**
+  der Klick-Vergleich aus #4 zeigt jetzt **zwei Spalten** – links alt, rechts
+  neu (Standard), umschaltbar auf „vereint".
+  * `lib/models/diff_pair.dart` (**neu**): `DiffPairRow` (links/rechts, eine
+    Seite darf fehlen) + `pairDiffLines()` – Kontext-Zeilen stehen allein,
+    alles zwischen zwei Kontext-Zeilen ist **ein** Änderungs-Block, darin
+    werden `-` und `+` **paarweise** gegenübergestellt (Reihenfolge im Block
+    egal, Rest-Zeilen einseitig). Rein rechnerisch, ohne Widget → prüfbar.
+  * `lib/models/diff_file.dart`: `maxTextDiffBytes = 1 MiB` +
+    `exceedsTextLimit` (alter **oder** neuer Stand über 1 MiB; unbekannte
+    Größen zählen nicht als zu groß). **Nur GUI**, `docs/api.md` unverändert.
+  * `lib/ui/change_screen.dart`: Dialog jetzt **fensterabhängig** (max.
+    1180 × 720 px statt 760 × 520), Kopfzeile mit Zusammenfassung +
+    `SegmentedButton` „Nebeneinander / Vereint" (`diff-view-toggle`,
+    Segmente `diff-view-sideBySide` / `diff-view-unified`), Split-Ansicht
+    `change-detail-split` (Spaltenköpfe `diff-split-label-old|-new`, Zeilen
+    `diff-pair-$i`, Zellen `diff-cell-old-$i` / `diff-cell-new-$i`, gleiche
+    Höhe je Paar über `IntrinsicHeight`, Farbe statt `-`/`+`, Zeilennummer je
+    Seite). Über 1 MiB: `change-detail-too-large` mit „Kein Diff, nur
+    Metadaten" + Größe/Datum. Vereinigt-Ansicht unverändert (`_diffLine`).
+  * **Prüfstand 23.12.:** `flutter analyze` 0 Issues · `flutter test`
+    **173 grün** (vorher 159; neu `diff_pair_test` 8 Fälle, 4 Fälle
+    `exceedsTextLimit`, 2 Widget-Fälle für Umschalter und 1-MiB-Hinweis) ·
+    `flutter build linux --debug` erfolgreich.
 - **Ticket #5, Etappe 1 (23.12., Motor 0.1.0, GUI 0.5.0, Commit `1866e62`):
   erster echter Lauf.**
   * `agent/` nach `docs/format.md` v1, **nur Standardbibliothek**, 3.9+3.12-tauglich:
@@ -322,13 +347,14 @@ Ziel), #13 (Manifest als Block), #14 (3D-Konzept), #10 (Durchsatz/Delta-Push).
 - Versionierung je Arbeitsschritt dem Umfang anpassen und bestätigen lassen.
 - Dieses `PROJECT.md` nach relevanten Änderungen aktualisieren.
 
-## Übergabe an den nächsten Chat (Stand 23.12., 21:35)
+## Übergabe an den nächsten Chat (Stand 23.12., 21:30)
 
 **Zustand:** Motor **0.1.0** steht (`agent/`, 20 Tests grün, nur
 Standardbibliothek, 3.9 + 3.12), Transport ist **SSH/SFTP** (D6 entschieden),
 `E:\Backup 01` enthält ein echtes Repo mit Snapshot des `Testordner1`.
-GUI **0.5.0** mit aktivem „Sichern". `main` == `origin/main` (Stand vor diesem
-Commit), Arbeitsverzeichnis enthält die neuen Dateien.
+GUI **0.6.0** mit aktivem „Sichern" und zwei-spaltiger Diff-Ansicht (#6).
+`main` == `origin/main` (Stand vor diesem Commit), Arbeitsverzeichnis enthält
+die neuen Dateien.
 
 **Loslegen im neuen Chat:**
 ```bash
@@ -337,7 +363,7 @@ python3 -m unittest discover -s tests -t .     # muss 20 Tests grün sein
 
 cd ../app
 flutter analyze            # muss 0 Issues sein
-flutter test               # muss 159 Tests grün sein
+flutter test               # muss 173 Tests grün sein
 flutter build linux --debug
 ./build/linux/x64/debug/bundle/app   # startet über WSLg auf dem Windows-Desktop
 ```
@@ -367,14 +393,16 @@ flutter build linux --debug
 
 **Als Nächstes sinnvoll:** (a) **Restore vom Ziel beweisen** – Motor auf
 SOUNDSTATION ablegen (Rückbaubefehl dokumentieren), dort `verify` und `pull`
-+ `restore` auf Windows laufen lassen; (b) **#6** grafische Diff-Ansicht auf
-echten Manifesten; (c) **WLAN-Durchsatz** (5 GHz/Kabel) vor dem ersten großen
-Lauf; (d) Manifest-Dedupe (§ 10 Punkt 3) und Delta-Push.
++ `restore` auf Windows laufen lassen; (b) **#11** – echte Repo-Daten in die
+GUI, damit die Diff-Ansicht aus #6 auf echten Manifesten läuft; (c)
+**WLAN-Durchsatz** (5 GHz/Kabel) vor dem ersten großen Lauf; (d)
+Manifest-Dedupe (§ 10 Punkt 3) und Delta-Push.
 
 ## Backlog (GitHub Issues)
 
-**Stand 23.12. 22:00: vierzehn Issues – #1, #2, #3, #4, #5 und #9 CLOSED;
-#6–#8 und #10–#14 offen.**
+**Stand 23.12. 21:30: vierzehn Issues – #1, #2, #3, #4, #5 und #9 CLOSED;
+#6 ist umgesetzt (GUI 0.6.0, Issue noch offen, kommt auf echten Daten erst
+mit #11); #7, #8 und #10–#14 offen.**
 Neu angelegt am 23.12.: **#10** Durchsatz/Delta-Push, **#11** GUI auf echten
 Repo-Daten, **#12** Restore vom Ziel beweisen, **#13** Manifest als Block,
 **#14** Konzept 3D-Objekte vergleichen.
@@ -387,11 +415,11 @@ Repo-Daten, **#12** Restore vom Ziel beweisen, **#13** Manifest als Block,
 | **2** | Motor wählen: restic / kopia / eigenes Verfahren (D5) | Entscheidung | keine – **fertig 23.12.: eigenes Chunk-Format** (Commit `22c1c77`, CLOSED) |
 | **5** | Erstes echtes Backup auf `E:` (Repo anlegen + Snapshot) | Code/System | **fertig 23.12.** (Motor 0.1.0, GUI 0.5.0, Commit `1866e62`, CLOSED) – Folgearbeit in #11/#12/#13 |
 | **7** | Harddisk `E:` nach dem Vollformat prüfen und freigeben | Hardware | Nachtlauf 24.12. 00:00 |
-| **6** | Flutter-App: grafische Diff-Ansicht (GitHub-Stil) | Code, Prio 2 | #4 (+ echte Manifeste) |
+| **6** | Flutter-App: grafische Diff-Ansicht (GitHub-Stil) | Code, Prio 2 | #4 – **umgesetzt 23.12.** (GUI 0.6.0: zwei Spalten, Umschalter, 1-MiB-Grenze) – Issue noch offen, echte Manifeste mit #11 |
 | **8** | Konzept: mehrere Geräte auf denselben Stand (D11) | Konzept | nach #2 |
 | **9** | GUI: Dark Mode (Standard dunkel, umschaltbar auf hell) | Code | nach #1/#3 – **fertig 23.12.** (GUI 0.3.0, Commit `fee458f`, CLOSED) |
 
-**Sofort startbar (ohne Hardware):** #6, #8, Manifest-Dedupe, Delta-Push.
+**Sofort startbar (ohne Hardware):** #8, Manifest-Dedupe, Delta-Push.
 **Erst nach 24.12. 00:00:** #7; danach Wiederaufbau von `E:\Backup 01`.
 
 **Noch kein Issue (bewusst klein, gehört in den Harddisk-Chat):**
