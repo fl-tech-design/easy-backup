@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 
 import 'data/backup_runner.dart';
+import 'data/catalog_source.dart';
 import 'data/diff_file_source.dart';
-import 'data/diff_source.dart';
 import 'data/engine_settings.dart';
 import 'data/folder_picker.dart';
-import 'data/job_source.dart';
 import 'data/selection_store.dart';
 import 'data/settings_store.dart';
 import 'data/source_source.dart';
@@ -19,8 +18,8 @@ import 'ui/target_screen.dart';
 /// GUI-Version. Muss zum Feld `version:` in `pubspec.yaml` passen.
 ///
 /// Getrennte Versionierung: Der Agent hat eine eigene Nummer (`agent/VERSION`,
-/// derzeit 0.1.0) – nie dieselbe Nummer für beides.
-const String appVersion = '0.6.0';
+/// derzeit 0.3.0) – nie dieselbe Nummer für beides.
+const String appVersion = '0.7.0';
 
 /// Erscheinungsbild beim ersten Start, solange nichts gespeichert ist.
 const AppThemeMode defaultThemeMode = AppThemeMode.dark;
@@ -122,6 +121,17 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
 
+  /// Ein Motor-Aufruf je Bildschirm-Aufbau – beide Screens teilen sich die
+  /// Anbindung, damit `catalog` nicht doppelt gestartet wird.
+  late final CatalogSource _catalog = EngineCatalogSource();
+
+  /// Quellen aus der eigenen Ablage, sonst die Mock-Liste (Ticket #11).
+  late final SourceSource _sources = StoredSourceSource();
+
+  /// Zählt erfolgreiche Läufe. Ein neuer Wert gibt dem „Änderungen"-Screen
+  /// einen neuen Key – er lädt damit die echten Daten nach (Ticket #11).
+  int _dataToken = 0;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -131,7 +141,13 @@ class _HomeShellState extends State<HomeShell> {
             key: const Key('home-rail'),
             selectedIndex: _index,
             labelType: NavigationRailLabelType.all,
-            onDestinationSelected: (index) => setState(() => _index = index),
+            onDestinationSelected: (index) => setState(() {
+              _index = index;
+              // Beim Öffnen der Änderungen immer den letzten Stand holen.
+              if (index == 2) {
+                _dataToken++;
+              }
+            }),
             destinations: const <NavigationRailDestination>[
               NavigationRailDestination(
                 icon: Icon(Icons.storage),
@@ -179,18 +195,26 @@ class _HomeShellState extends State<HomeShell> {
                   engineStore: EngineSettingsStore(),
                 ),
                 SourceScreen(
-                  sourceSource: SourceRepository(),
-                  jobSource: JobRepository(),
+                  sourceSource: _sources,
+                  jobSource: CatalogJobSource(
+                    catalogSource: _catalog,
+                    sources: _sources,
+                  ),
                   targetSource: TargetRepository(),
                   sourceSink: SourceStore(),
                   folderPicker: const FileSelectorFolderPicker(),
                   engineStore: EngineSettingsStore(),
                   backupRunner: EngineBackupRunner(),
+                  onDataChanged: () => setState(() => _dataToken++),
                 ),
                 ChangeScreen(
-                  diffSource: DiffRepository(),
+                  key: ValueKey<int>(_dataToken),
+                  diffSource: CatalogDiffSource(
+                    catalogSource: _catalog,
+                    sources: _sources,
+                  ),
                   diffFileSource: DiffFileRepository(),
-                  sourceSource: SourceRepository(),
+                  sourceSource: _sources,
                 ),
               ],
             ),

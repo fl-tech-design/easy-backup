@@ -33,6 +33,7 @@ class SourceScreen extends StatefulWidget {
     required this.folderPicker,
     this.engineStore,
     this.backupRunner,
+    this.onDataChanged,
   });
 
   final SourceSource sourceSource;
@@ -40,6 +41,10 @@ class SourceScreen extends StatefulWidget {
   final TargetSource targetSource;
   final SourceSink sourceSink;
   final FolderPicker folderPicker;
+
+  /// Meldet, dass sich die Daten im Repo geändert haben (nach einem
+  /// erfolgreichen Lauf) – der „Änderungen"-Screen lädt dann neu (Ticket #11).
+  final VoidCallback? onDataChanged;
 
   /// Einstellungen (Ziel-Rechner, Zielordner, Repo-Pfad). Ohne Angabe bleibt
   /// „Sichern" aus – das ist der Mock-Zustand aus Ticket #3.
@@ -230,7 +235,7 @@ class _SourceScreenState extends State<SourceScreen> {
     if (!mounted) {
       return;
     }
-    await showDialog<void>(
+    final succeeded = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
       builder: (context) => _BackupRunDialog(
@@ -239,6 +244,13 @@ class _SourceScreenState extends State<SourceScreen> {
         runner: runner,
       ),
     );
+    if (!mounted || succeeded != true) {
+      return;
+    }
+    // Nach einem erfolgreichen Lauf zeigen Karte und Liste sofort die neuen
+    // Zahlen – ohne Neustart (Ticket #11).
+    await _load();
+    widget.onDataChanged?.call();
   }
 }
 
@@ -827,7 +839,9 @@ class _BackupRunDialogState extends State<_BackupRunDialog> {
       actions: <Widget>[
         TextButton(
           key: const Key('backup-run-close'),
-          onPressed: _running ? null : () => Navigator.of(context).pop(),
+          onPressed: _running
+              ? null
+              : () => Navigator.of(context).pop(_outcome?.ok ?? false),
           child: const Text('Schließen'),
         ),
       ],

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:app/data/backup_runner.dart';
+import 'package:app/data/engine_settings.dart';
 import 'package:app/data/folder_picker.dart';
 import 'package:app/data/job_source.dart';
 import 'package:app/data/source_source.dart';
@@ -160,6 +162,56 @@ List<Source> _mockSources() => <Source>[_kBackup(), _kAiHq(), _wslHome()];
 
 List<Job> _mockJobs() => <Job>[_doneBackup(), _failedBackup()];
 
+class _CountingJobSource implements JobSource {
+  _CountingJobSource(this.jobs);
+
+  final List<Job> jobs;
+  int calls = 0;
+
+  @override
+  Future<List<Job>> loadJobs() async {
+    calls++;
+    return jobs;
+  }
+}
+
+class _FakeSettingsStore implements EngineSettingsSink {
+  @override
+  Future<EngineSettings> load() async =>
+      const EngineSettings(repoPath: '/tmp/repo', agentPath: 'egal');
+
+  @override
+  Future<void> save(EngineSettings settings) async {}
+}
+
+/// Liefert ein festes Ergebnis – ohne Motor, ohne Platte.
+class _FakeRunner implements BackupRunner {
+  _FakeRunner({this.ok = true});
+
+  final bool ok;
+  int calls = 0;
+
+  @override
+  Future<BackupOutcome> run({
+    required String sourcePath,
+    required EngineSettings settings,
+  }) async {
+    calls++;
+    if (!ok) {
+      return const BackupOutcome(ok: false, error: 'Motor nicht erreichbar');
+    }
+    return const BackupOutcome(
+      ok: true,
+      snapshotId: '2026-12-23T211500',
+      files: 3,
+      bytes: 420000,
+      filesNew: 1,
+      filesChanged: 1,
+      durationSeconds: 0.05,
+    );
+  }
+}
+
 Future<void> _pump(
   WidgetTester tester, {
   SourceSource? sourceSource,
@@ -167,6 +219,9 @@ Future<void> _pump(
   List<Target>? targets,
   SourceSink? sink,
   FolderPicker? folderPicker,
+  EngineSettingsSink? engineStore,
+  BackupRunner? runner,
+  VoidCallback? onDataChanged,
 }) async {
   tester.view.physicalSize = const Size(1400, 2400);
   tester.view.devicePixelRatio = 1.0;
@@ -180,6 +235,9 @@ Future<void> _pump(
         targetSource: _FakeTargetSource(targets ?? <Target>[_budisc()]),
         sourceSink: sink ?? _MemorySourceSink(),
         folderPicker: folderPicker ?? _FakeFolderPicker(null),
+        engineStore: engineStore,
+        backupRunner: runner,
+        onDataChanged: onDataChanged,
       ),
     ),
   );
@@ -362,5 +420,53 @@ void main() {
     expect(find.byKey(const Key('sources-error')), findsNothing);
     expect(find.text(r'K:\BACKUP'), findsOneWidget);
     expect(sourceSource.calls, 2);
+  });
+
+  testWidgets('nach einem erfolgreichen Lauf werden die Zahlen neu geladen',
+      (tester) async {
+    final jobs = _CountingJobSource(_mockJobs());
+    final runner = _FakeRunner();
+    var notified = 0;
+
+    await _pump(
+      tester,
+      jobSource: jobs,
+      engineStore: _FakeSettingsStore(),
+      runner: runner,
+      onDataChanged: () => notified++,
+    );
+    expect(jobs.calls, 1);
+
+    await tester.tap(find.byKey(const Key('source-backup-k-backup')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('backup-run-dialog')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('backup-run-close')));
+    await tester.pumpAndSettle();
+
+    expect(runner.calls, 1);
+    expect(jobs.calls, 2); // ein zweiter Ladevorgang nach dem Sichern
+    expect(notified, 1); // der Änderungen-Screen wird benachrichtigt
+  });
+
+  testWidgets('fehlgeschlagener Lauf lädt nicht neu', (tester) async {
+    final jobs = _CountingJobSource(_mockJobs());
+    var notified = 0;
+
+    await _pump(
+      tester,
+      jobSource: jobs,
+      engineStore: _FakeSettingsStore(),
+      runner: _FakeRunner(ok: false),
+      onDataChanged: () => notified++,
+    );
+
+    await tester.tap(find.byKey(const Key('source-backup-k-backup')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('backup-run-close')));
+    await tester.pumpAndSettle();
+
+    expect(jobs.calls, 1);
+    expect(notified, 0);
   });
 }
