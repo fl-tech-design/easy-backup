@@ -22,10 +22,13 @@ Einstieg in dieser Reihenfolge:
    (Mock-Daten mit genau denselben Feldern).
 4. Ticket holen: gh issue view 1 -R fl-tech-design/easy-backup --comments
 
-Aufgabe: Flutter-Projekt app/ anlegen, Screen „Quellen → Ziel-Datenträger"
-mit den Mock-Daten aus docs/api.md lauffähig machen (kein Motor, kein Netz).
-Danach flutter analyze + flutter test, plus Testbeschreibung
-„1 Quelle + 1 Platte" (Schritte + erwartetes Ergebnis).
+Aufgabe: Flutter-Projekt app/ anlegen (Version 0.1.0) und den Start-Screen
+„Backup-Ziel" mit den Mock-Daten aus docs/api.md lauffähig machen:
+Liste der Ziel-Festplatten, eine auswählen, Auswahl bleibt gespeichert.
+Kein Motor, kein Netz. Danach flutter analyze + flutter test (Widget-Test:
+2 Ziele sichtbar, Auswahl markiert).
+WICHTIG: Nur dieses eine Ticket bauen. Quellen-Auswahl ist Ticket #3,
+Änderungs-Liste #4 – nicht vorziehen.
 
 Wichtig:
 - Die App spricht NIEMALS selbst mit einer Festplatte. Sie liest JSON:
