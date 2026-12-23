@@ -27,7 +27,7 @@ Repo-Format.
 
 | Baustein | Empfehlung | Warum |
 |---|---|---|
-| Motor | `restic` (`restic.exe` auf Win, `restic` in WSL) | eine Binärdatei, kein Dienst, Dedupe, `diff`/`check`/`restore`, Passwort-Verschlüsselung |
+| Motor | **eigenes Chunk-Format** (Python 3.12, `.venv`, nur Standardbibliothek) – entschieden D5 | keine Installationen, Format selbst beherrschbar, Dedupe über 1-MiB-Blöcke, Spezifikation in `docs/format.md` |
 | Transport | SSH/SFTP zu SOUNDSTATION | schon gehärtet, key-only, keine Firewall-Änderung |
 | Repo | `E:\backup-repo` | NTFS, 1,82 TiB, leer |
 | Quelle 1 | Windows: `K:\BACKUP`, `K:\BU-Data`, `K:\ai-hq`, `K:\homeBACKUP_RSYNC` | lokal, kein Transport nötig |
@@ -38,45 +38,46 @@ Repo-Format.
 
 ### S0 · Vorbereitung (heute, ~10 min)
 
-- [ ] Entscheidung D5 (Motor) und D6 (Transport) bestätigen
-- [ ] `restic`-Passwort festlegen **und außerhalb des Repos** ablegen
+- [x] Entscheidung **D5 (Motor)** – entschieden: eigenes Chunk-Format (`docs/format.md`)
+- [ ] Entscheidung D6 (Transport) bestätigen
+- [ ] Verschlüsselung entscheiden (v1: `enc: none`, Feld im Format reserviert)
 - [ ] Klären: welche Quellen in welcher Reihenfolge (D7)
 
-### S1 · restic auf SOUNDSTATION (ca. 20 min)
+### S1 · Repo auf `E:` initialisieren (ca. 10 min)
 
-```cmd
-:: Binary nach C:\Users\hansp\bin\restic.exe legen, Version prüfen
-restic version
-:: Repo auf E: initialisieren (Passwort via Umgebungsvariable, nicht in Datei)
-set RESTIC_REPOSITORY=E:\backup-repo
-set RESTIC_PASSWORD=<aus KeePassXC>
-restic init
+```bash
+cd agent && python3 -m venv .venv      # nur im Projektordner, nichts im System
+.venv/bin/python main.py init --repo <repo-pfad>
 ```
 
-Prüfen: `restic snapshots` (leer), `restic check`.
+Erzeugt `repo.json`, `packs/`, `index/`, `snapshots/`, `manifests/`, `cache/`,
+`logs/` genau nach `docs/format.md`. Prüfen: `repo.json` lesen, `index/index.db`
+existiert, `verify` meldet ein leeres, gültiges Repo.
+
+**Voraussetzung:** Vollformat `E:` (Task `FormatE_Voll`) muss durchgelaufen sein.
 
 ### S2 · Erster Snapshot (ca. 20 min)
 
-```cmd
-restic backup "K:\BACKUP" --tag quelle-k-backup
-restic snapshots
-restic diff <vorher> <nachher>     :: Änderungsansicht testen
-restic check
+```bash
+python main.py backup --repo <repo-pfad> --source "K:\BACKUP" --tag quelle-k-backup
+python main.py snapshots --repo <repo-pfad>
+python main.py diff --repo <repo-pfad> --source "K:\BACKUP" --dry-run
+python main.py verify --repo <repo-pfad>
 ```
 
-Ergebnis dokumentieren: Dauer, GB/min, Fehlerliste. Damit ist die Machbarkeit
-bewiesen, ohne GUI.
+Ergebnis dokumentieren: Dauer, GB/min, Fehlerliste und `blocks_new` beim zweiten
+Lauf (muss 0 sein). Damit ist die Machbarkeit bewiesen, ohne GUI.
 
 ### S3 · Zweite Quelle (30–60 min)
 
 - Windows: `K:\BU-Data`, `K:\ai-hq`, `K:\homeBACKUP_RSYNC` als eigene Tags.
-- Linux-Home: per SFTP – entweder restic auf dem Client gegen ein SFTP-Repo
-  oder Quelle als Mount/Agent. **Zu entscheiden** (Transport-Detail).
+- Linux-Home: per SFTP – Quelle auf dem Client lesen und Blöcke zum Ziel
+  schreiben, oder Quelle als Mount. **Zu entscheiden** (D6, Transport-Detail).
 
 ### S4 · Katalog + CLI „was ist neu?" (1 Tag)
 
-- Skript, das `restic snapshots --json` und `restic diff --json` liest und
-  `catalog.json` schreibt.
+- Skript, das `snapshots/` und `manifests/` des eigenen Repos liest und
+  `catalog.json` schreibt (Felder nach `docs/api.md`).
 - CLI-Ausgabe: Quelle · letzter Snapshot · +neu/+geändert/−gelöscht · Größe.
 
 ### S5 · Flutter-App-Gerüst (Tickets #1, #3, #4)
@@ -94,9 +95,9 @@ bewiesen, ohne GUI.
 
 Für **24.12. 00:00** ist ein **Vollformat von `E:`** eingeplant (Task
 `FormatE_Voll`, siehe `/home/tohan/backups/soundstation-aenderungen.md`).
-Ein Vollformat löscht das Volume → **`restic init` erst nach diesem Lauf**
-(S1 verschiebt sich auf „nach dem Nachtlauf"). Bis dahin können Binärdatei und
-Konfiguration vorbereitet werden, aber kein Repository auf `E:` angelegt werden.
+Ein Vollformat löscht das Volume → **Repo-Init erst nach diesem Lauf**
+(S1 verschiebt sich auf „nach dem Nachtlauf"). Bis dahin können Code, Tests und
+Spezifikation fertig sein, aber kein Repository auf `E:` angelegt werden.
 
 ## Risiken / offene Punkte
 
@@ -108,6 +109,7 @@ Konfiguration vorbereitet werden, aber kein Repository auf `E:` angelegt werden.
 | `K:`/`L:` sind FAT32 | nur als Quelle nutzen; Ziel bleibt NTFS |
 | Unbenutzte 785-GiB-Partition auf der Seagate (`Index 4`) | vor dem Aufräumen einmal einsehen (Buchstabe zuweisen, Inhalt prüfen) |
 | Hängende PowerShell-Aufrufe auf SOUNDSTATION | siehe `system-inventar.md` → „Hängende Aufrufe" |
+| Eigenbau-Motor: ein Restore-Fehler fällt erst im Ernstfall auf | Abnahmekriterien in `docs/format.md` § 17 sind Pflicht (Roundtrip, `verify`, manipulierter Block), **bevor** das erste echte Backup läuft |
 
 ## Nicht in diesem Plan
 

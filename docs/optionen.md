@@ -57,23 +57,30 @@ Kernfunktionen, die es brauchen würde: Quelle/Ziel-Registry, **Scan → Liste d
 Verlauf/Log, Konflikte/Drift anzeigen. Genau das liefert eine Snapshot-Engine
 (restic/kopia) schon – die GUI wäre nur ein Frontend darauf.
 
-## D) Hybrid (Empfehlung)
+## D) Eigenbau mit Block-Dedupe (entschieden – D5)
 
-**Motor:** `restic` (oder Kopia) – Snapshot-Repo auf `E:\backup-repo`,
-verschlüsselt, Dedupe, `restic diff` = „was hat sich geändert".
-**Frontend:** zuerst Backrest (Web-GUI, 30 min Test), später eigene
-Flutter-App, die dieselbe REST-API/eigene Endpunkte nutzt.
+**Motor:** eigenes Chunk-Format nach `docs/format.md` – feste 1-MiB-Blöcke,
+`SHA-256` je Block, Dedupe, `zlib`-Kompression, Pack-Dateien, SQLite-Index,
+Snapshots/Manifeste als JSON. Python 3.12 im `.venv`, **nur Standardbibliothek**.
+**Frontend:** Flutter-Desktop (entschieden – D4) liest Snapshot/Manifest/Index.
 **Transport:** SSH/SFTP (schon gehärtet, key-only) – kein neuer Dienst, keine
-Firewall-Änderung. Windows-seitig `restic.exe` (Go, eine Datei) + `ssh.exe`
-aus Git für Windows.
+Firewall-Änderung. Ort des Motors ist noch offen (**D6**).
 
 Vorteile: kein Auto-Backup (Snapshots nur auf Klick), echte Historie/Diffs,
-Linux+Windows identisch, kein Server-Zoo, später eigene GUI ohne Motorwechsel.
+Linux+Windows mit demselben Code, **null Installationen**, Format und Bedienung
+vollständig selbst beherrschbar.
+
+Preis (bewusst akzeptiert): kein fertiges `check`/`restore` – diese Werkzeuge
+entstehen in eigener Verantwortung, deshalb sind die Abnahmekriterien in
+`docs/format.md` § 17 Pflicht. `restic` bleibt als **Referenz** dokumentiert,
+falls der Eigenbau sich nicht bewährt.
 
 ## Offene Entscheidungen
 
-1. **Motor:** restic · Kopia · Seafile · reines Git · Eigenbau ohne Engine?
+1. ~~**Motor:** restic · Kopia · Seafile · reines Git · Eigenbau ohne Engine?~~
+   → **entschieden (D5):** eigenes Chunk-Format, `docs/format.md`.
 2. **Frontend zuerst:** Web-GUI zum Testen · direkt Flutter-App · CLI only?
+   → Flutter ist entschieden (D4); offen ist nur, ob vorher eine CLI kommt.
 3. **Transport:** SSH/SFTP (vorhanden) · SMB-Freigabe (Firewall-Änderung) · HTTP-Dienst?
 4. **Umfang:** nur `K:`/`L:` konsolidieren · zusätzlich Linux-Home (`renderstation`) · beides?
 5. **Aufbauort:** Repo auf `E:` · Konfig im Projektordner · eigenes Git-Repo?

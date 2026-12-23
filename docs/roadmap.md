@@ -9,15 +9,16 @@ Aufwandsschätzungen sind grob und beziehen sich auf Assistenz durch den Agenten
 - README, `docs/optionen.md`, `system-inventar.md`, `architektur.md`,
   `entscheidungen.md`, `roadmap.md`
 
-## M1 · Motor auf dem Ziel (ca. 30–60 min)
+## M1 · Motor auf dem Ziel (ca. 1–2 Tage)
 
-- `restic` auf SOUNDSTATION verfügbar machen (Binary nach `C:\Users\hansp\bin`)
-- Repo auf `E:\backup-repo` initialisieren, Passwort sicher ablegen
+- Motor schreiben (`agent/`, Python 3.12 im `.venv`, nur Standardbibliothek)
+  genau nach `docs/format.md`
+- Repo auf `E:\backup-repo` initialisieren
 - ein manueller Snapshot einer Testquelle (`K:\BACKUP` oder kleinem Ordner)
-- `restic snapshots`, `restic diff`, `restic check` einmal durchspielen
-- Ergebnis + Befehle in `soundstation-aenderungen.md` spiegeln
+- `backup`, `snapshots`, `diff`, `verify` einmal durchspielen
+- Ergebnis in `docs/plan.md` (S2) festhalten
 
-**Entscheidung nötig:** D5 (Motor) und D6 (Transport).
+**Entscheidung nötig:** D6 (Transport/Ort des Motors).
 
 ## M2 · Erste echte Quelle (ca. 1–2 h)
 
@@ -39,7 +40,7 @@ Aufwandsschätzungen sind grob und beziehen sich auf Assistenz durch den Agenten
 ## M5 · Wiederherstellen & Prüfen (ca. 1 Tag)
 
 - Restore einzelner Punkte/Ordner
-- Integritätsprüfung (`restic check`) und Verifikation gegen Original
+- Integritätsprüfung (`verify`) und Verifikation gegen Original
 
 ## M6 · Veröffentlichen (ca. 30 min)
 

@@ -3,13 +3,15 @@
 > **Einstiegspunkt für neue Chats.** Der Agent hält diese Datei bei jeder
 > Änderung aktuell (Stand, Versionen, Probleme, Issues). Wer hier neu einsteigt:
 > erst diese Datei lesen, dann loslegen – der Rest des Repos muss nur bei Bedarf
-> nachgeschaut werden. Stand: 2026-12-23, 18:20 (Ticket #1 fertig, Issue geschlossen).
+> nachgeschaut werden. Stand: 2026-12-23, 19:30 (Ticket #2 entschieden:
+> **eigenes Chunk-Format**, Spezifikation `docs/format.md` v1).
 
 ## Versionen (getrennt!)
 
 | Komponente | Version | Ort |
 |---|---|---|
-| **Agent** (Backend/CLI) | **–** (noch nicht angelegt) | geplant: `agent/VERSION` + Konstante in `agent/main.py` |
+| **Agent** (Backend/CLI) | **0.1.0 geplant** (noch nicht angelegt) | `agent/VERSION` + Konstante in `agent/main.py` |
+| **Repo-Format** | **1** | `format_version` in `repo.json` – Spezifikation `docs/format.md` |
 | **GUI** (Flutter) | **0.1.0** | `app/pubspec.yaml` + `appVersion` in `app/lib/main.dart` |
 
 Regel: **Jede Änderung an einer Komponente = eigener Versions-Bump**, nie
@@ -57,24 +59,36 @@ Windows-Dienste. Gesichert wird nur, was ausgelöst wird.
 - WD Red (E:): 20 888 h, SMART **5 = 0, 197 = 0, 198 = 0, 199 = 0**, 31–35 °C.
   Der ursprüngliche Pending-Sektor ist nach dem Schreiben über die Fläche weg.
 
-## Architektur (Entwurf – Entscheidungen D5/D6 offen)
+## Architektur (D5 entschieden – D6 offen)
 
-| Schicht | Vorschlag |
+| Schicht | Stand |
 |---|---|
-| Transport | SSH/SFTP zu SOUNDSTATION (vorhanden, gehärtet) |
-| Motor | `restic` (single binary, Win+Linux, Dedupe, `diff`/`check`/`restore`) |
-| Repo | `E:\backup-repo` (verschlüsselt, Passwort außerhalb des Repos) |
-| Katalog | `catalog.json` (Snapshot-ID → Quelle → Statistik) für die GUI |
-| Frontend | Phase 1 Web-GUI (FastAPI), Phase 2 Flutter-App auf dieselbe API |
+| Transport | SSH/SFTP zu SOUNDSTATION (vorhanden, gehärtet) – **D6 offen** (auch: wo der Motor läuft) |
+| Motor | **eigenes Chunk-Format** – feste 1-MiB-Blöcke, SHA-256 je Block, Dedupe, `zlib`, Pack-Dateien, SQLite-Index (D5 entschieden, `docs/format.md`) |
+| Repo | `E:\backup-repo` (`format_version: 1`, `enc: none` reserviert) |
+| Katalog | Snapshot/Manifest/Index des Motors → `catalog.json` für die GUI |
+| Frontend | **Flutter-Desktop** (Windows + Linux), entschieden als D4 – kein Web |
 
 Details: `docs/architektur.md` · `docs/plan.md` (S0–S6) ·
 `docs/entscheidungen.md` (ADR) · `docs/system-inventar.md` (Messwerte,
 Fallstricke) · `docs/optionen.md` (alle geprüften Lösungswege) ·
+**`docs/format.md`** (Repo-Format v1 – der Vertrag für den Motor) ·
 **`docs/api.md`** (API-Vertrag v1, Entwurf – Felder, Endpunkte, Fehlercodes,
 Mock-Daten).
 
 ## Aktueller Stand
 
+- **D5 entschieden (23.12.2026, Ticket #2): eigenes Chunk-Format statt
+  restic/kopia.** Spezifikation liegt vor: **`docs/format.md`** v1 (feste
+  1-MiB-Blöcke, SHA-256 über Originalbytes, Dedupe, `zlib`, Pack-Dateien max.
+  1 GiB, SQLite-Index, Snapshots/Manifeste als JSON, `enc`/`chunking`
+  reserviert). Sprache: **Python 3.12 im `.venv`, nur Standardbibliothek** –
+  keine Installation im System, keine Pakete. Tests mit `unittest`
+  (`python -m unittest discover`), **nicht** `pytest`.
+- **Gemessen (23.12.):** SHA-256 ≈ 1 786 MB/s (2 TB ≈ 20 min); Flaschenhals ist
+  die HDD (~100–150 MB/s), nicht die Sprache. `python3 -m venv` funktioniert in
+  WSL, `.venv/` ist bereits in `.gitignore`. Windows hat Python 3.9.13 **als
+  Store-App** (pip 23.0.1 vorhanden, 3.9 ist seit 10/2025 ohne Updates).
 - Projektbasis steht: `README.md`, `.gitignore`, `docs/*` (Plan, Optionen,
   Systeminventar, Architektur, Entscheidungen, Roadmap, Ticket-Prompt,
   **Startprompt Flutter** (Ticket #1) und **Startprompt Harddisk** (E:/SMART)).
@@ -104,13 +118,13 @@ Mock-Daten).
 - **Für 24.12. 00:00 ist ein Vollformat von `E:` eingeplant**
   (Task `FormatE_Voll`, `C:\Users\hansp\format-e.bat`). Am 23.12. 17:09
   verifiziert: „Bereit", aktiviert, **nur interaktiv**, `hansp` an der Konsole
-  angemeldet, Standby aus → **`restic init` erst danach**, sonst löscht das
+  angemeldet, Standby aus → **Repo-Init erst danach**, sonst löscht das
   Format das Repo.
-- Offen (Nummern = Fragen in `docs/entscheidungen.md`): **D4** – womit die
-  Oberfläche gebaut wird (Ticket #1 setzt Flutter, ist aber nicht als
-  Entscheidung notiert); D5 – welches Programm die Sicherung macht („Motor");
-  D6 – wie die Daten zum Ziel kommen („Transport"); D7 (Umfang der Quellen),
-  D9 (Retention), D10 (was nicht gesichert wird).
+- Offen (Nummern = Fragen in `docs/entscheidungen.md`): **D6** – wie die Daten
+  zum Ziel kommen **und wo der Motor läuft** (Transport); D7 (Umfang der
+  Quellen), D9 (Retention), D10 (was nicht gesichert wird), D11 (mehrere Geräte,
+  #8). Entschieden: **D4** (Flutter, kein Web), **D5** (eigenes Chunk-Format),
+  D1–D3, D8.
 
 ## Bekannte Probleme / offene Punkte
 
@@ -161,13 +175,14 @@ Mock-Daten).
 | **1** | Flutter-App: Gerüst + Start-Screen „Backup-Ziel wählen" (Mock) | Code | keine – **Einstieg**, fertig 23.12. (CLOSED) |
 | **3** | Flutter-App: Backup-Ordner (Quelle) wählen + Status (Mock) | Code | #1 |
 | **4** | Flutter-App: Änderungen anzeigen (alt → neu) je Datei | Code | #3 |
-| **2** | Motor wählen: restic / kopia / eigenes Verfahren (D5) | Entscheidung | keine |
-| **5** | Erstes echtes Backup auf `E:` (Repo + Snapshot) | Code/System | #7 + #2 |
+| **2** | Motor wählen: restic / kopia / eigenes Verfahren (D5) | Entscheidung | keine – **entschieden 23.12.: eigenes Chunk-Format**, Issue wird nach dem Commit geschlossen |
+| **5** | Erstes echtes Backup auf `E:` (Repo anlegen + Snapshot) – **eigenes Format**, kein `restic init` | Code/System | #7 + #2 |
 | **7** | Harddisk `E:` nach dem Vollformat prüfen und freigeben | Hardware | Nachtlauf 24.12. 00:00 |
 | **6** | Flutter-App: grafische Diff-Ansicht (GitHub-Stil) | Code, Prio 2 | #4 |
 | **8** | Konzept: mehrere Geräte auf denselben Stand (D11) | Konzept | nach #2 |
 
-**Sofort startbar (ohne Hardware):** #3, #4, #2, #8.
+**Sofort startbar (ohne Hardware):** Etappe 1 des Motors (`agent/`, nach
+`docs/format.md`), #3, #4, #8.
 **Erst nach 24.12. 00:00:** #7, danach #5.
 
 **Noch kein Issue (bewusst klein, gehört in den Harddisk-Chat):**

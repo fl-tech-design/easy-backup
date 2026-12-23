@@ -35,7 +35,7 @@ Wichtig:
   erst Mock, später vom Agenten (siehe docs/api.md).
 - Grundsatzfragen stehen in docs/entscheidungen.md. Nicht raten – bei Bedarf
   Buttons mit 2–5 Optionen vorlegen.
-- Kein restic, kein Schreibzugriff auf E:, keine Änderungen an SOUNDSTATION.
+- Kein Schreibzugriff auf E:, keine Änderungen an SOUNDSTATION.
 - Repo ist public: keine Passwörter, Tokens, Schlüssel.
 - App-Version steht in app/pubspec.yaml; Bump vor dem Build per Button
   bestätigen lassen.
@@ -52,8 +52,8 @@ noch nicht beantwortet.**
 | D1 | Wird die alte VM als Backup-Knoten genutzt? | **nein** (verworfen) |
 | D2 | Wohin wird gesichert? | **`E:` (BUDISC, NTFS)** |
 | D3 | Automatisch sichern? | **nein** – nur auf Auslösung |
-| D4 | **Womit wird die Oberfläche gebaut?** (Flutter oder Web) | Prinzip ja (Win+Linux gleich); Technik: Ticket #1 setzt **Flutter** – noch nicht als Entscheidung notiert |
-| D5 | **Welches Programm macht die Sicherung („Motor")?** | offen (Vorschlag: restic) |
+| D4 | **Womit wird die Oberfläche gebaut?** (Flutter oder Web) | **entschieden: Flutter-Desktop**, kein Web (23.12.) |
+| D5 | **Welches Programm macht die Sicherung („Motor")?** | **entschieden: eigenes Chunk-Format** (Python 3.12, `.venv`, nur Standardbibliothek) – `docs/format.md` |
 | D6 | **Wie kommen die Daten zum Ziel („Transport")?** | offen (Vorschlag: SSH/SFTP) |
 | D7 | Welche Ordner werden gesichert? | offen |
 | D8 | GitHub-Remote | faktisch erledigt (existiert, public) |

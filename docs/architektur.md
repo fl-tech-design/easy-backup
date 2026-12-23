@@ -14,13 +14,13 @@
 
 ## Baukasten
 
-| Schicht | Aufgabe | Kandidat |
+| Schicht | Aufgabe | Stand |
 |---|---|---|
-| Transport | Bytes von Quelle zu Ziel | SSH/SFTP (vorhanden, key-only) · SMB (bräuchte Freigabe + Firewall) **(offen)** |
-| Motor | Snapshots, Dedupe, Historie, Restore | `restic` (single binary, Win+Linux) **(offen)** |
-| Katalog | „was wurde wann gesichert, was hat sich geändert" | Snapshot-Metadaten des Motors + eigene JSON-Registry |
-| Agent/API | Befehle vom Client annehmen, Jobs ausführen, Status liefern | Python FastAPI auf SOUNDSTATION **(offen)** |
-| GUI | Änderungen anzeigen, Push/Pull je Punkt | Flutter Desktop (Win+Linux) oder Web-GUI **(offen)** |
+| Transport | Bytes von Quelle zu Ziel | SSH/SFTP (vorhanden, key-only) · SMB (bräuchte Freigabe + Firewall) **(offen – D6)** |
+| Motor | Snapshots, Dedupe, Historie, Restore | **eigenes Chunk-Format** – Python 3.12 im `.venv`, nur Standardbibliothek (**entschieden – D5**; Spezifikation: `docs/format.md`) |
+| Katalog | „was wurde wann gesichert, was hat sich geändert" | Snapshot + Manifest + Index des Motors, dazu eigene JSON-Registry |
+| Agent/API | Befehle vom Client annehmen, Jobs ausführen, Status liefern | CLI zuerst (Python, Standardbibliothek); FastAPI-Agent erst, wenn er wirklich gebraucht wird **(offen)** |
+| GUI | Änderungen anzeigen, Push/Pull je Punkt | **Flutter Desktop** (Windows + Linux), kein Web (**entschieden – D4**) |
 
 ## Datenfluss (Variante „Hybrid", Vorschlag)
 
@@ -28,10 +28,11 @@
 Quelle (K:, L:, WSL-Home)
       │  (1) Scan: Hashes/Manifest
       ▼
-Client (GUI/CLI) ──(2) Auftrag "sichern"──► Agent auf SOUNDSTATION
-                                                   │ (3) restic backup
+Client (GUI/CLI) ──(2) Auftrag "sichern"──► Motor auf SOUNDSTATION
+                                                   │ (3) Blöcke bilden, hashen,
+                                                   │     dedupen, komprimieren
                                                    ▼
-                                          E:\backup-repo (Snapshots)
+                              E:\backup-repo (Packs + Index + Snapshots)
                                                    │ (4) Status/Diff
       ◄──(5) „neu/geändert/gleich" + Verlauf ──────┘
 ```
@@ -60,8 +61,11 @@ der Motor liest entweder direkt am Target (Windows-Quellen) oder über SFTP
 
 ## Offene Architekturfragen
 
-1. Motor: `restic` vs. `kopia` vs. eigener Hash-Baum (kein Snapshot-Format).
-2. GUI: Flutter-Desktop (ein Code für Win+Linux) vs. Web-GUI im Browser.
+1. ~~Motor: `restic` vs. `kopia` vs. eigener Hash-Baum~~ → **entschieden (D5):
+   eigenes Chunk-Format**, Spezifikation in `docs/format.md`. Offen bleibt nur
+   der **Ort**: Motor auf SOUNDSTATION oder im WSL-Client (D6).
+2. ~~GUI: Flutter-Desktop vs. Web-GUI~~ → **entschieden (D4): Flutter-Desktop**,
+   kein Web.
 3. Agent nötig? Für reine Windows-Quellen genügt CLI + GUI; für Linux-Quellen
    braucht es einen Weg auf das Ziel (SFTP direkt oder Agent).
 4. Umfang: nur `K:`/`L:` konsolidieren oder zusätzlich WSL-Home (und was davon:

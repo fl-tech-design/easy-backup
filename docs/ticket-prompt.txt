@@ -31,8 +31,8 @@ Vor Beginn der Aufgabe:
     Zugang nur `ssh aihq01-server-host` (Key `~/.ssh/id_ed25519_win11`, key-only).
   - **renderstation** WSL Ubuntu (dieser Rechner) – Client/Entwicklung.
 - Laufwerke: `E:` **BUDISC NTFS** 1,82 TiB frei = Ziel · `K:` „4 TERA T1" FAT32 2 TB = Quelle (`BACKUP`, `BU-Data`, `ai-hq`, `homeBACKUP_RSYNC`) · `L:` „4 TERA T2" FAT32 = Quelle (`Videos`) · Seagate ST4000DM000 hat 6107 UDMA-CRC-Fehler (kumuliert, aktuell konstant) und eine 785-GiB-Partition ohne Buchstaben.
-- Architektur-Entwurf: `docs/architektur.md` · Plan S0–S6: `docs/plan.md` · Entscheidungen: `docs/entscheidungen.md` (D5 Motor, D6 Transport noch **offen**) · Messwerte/Fallstricke: `docs/system-inventar.md`
-- **Kein `restic init` auf `E:` vor dem Vollformat-Lauf** (Task `FormatE_Voll`, 24.12. 00:00) – das Format löscht das Volume.
+- Architektur-Entwurf: `docs/architektur.md` · Plan S0–S6: `docs/plan.md` · Entscheidungen: `docs/entscheidungen.md` (D5 Motor **entschieden: eigenes Chunk-Format**, D6 Transport noch **offen**) · Repo-Format: `docs/format.md` · Messwerte/Fallstricke: `docs/system-inventar.md`
+- **Kein Repo-Init auf `E:` vor dem Vollformat-Lauf** (Task `FormatE_Voll`, 24.12. 00:00) – das Format löscht das Volume.
 - Versionierung (zwei getrennte Nummern, nie dieselbe):
   - Backend/Agent: `agent/VERSION` bzw. Konstante in `agent/main.py` (noch nicht angelegt)
   - GUI: `app/pubspec.yaml` (Flutter, noch nicht angelegt)

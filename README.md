@@ -8,9 +8,9 @@ Auto-Backup: gesichert wird, was bewusst ausgelöst wird.
 | | |
 |---|---|
 | Arbeitstitel | **Easy Backup** |
-| Stand | 2026-12-23 (Projektstart) |
+| Stand | 2026-12-23 (D5 entschieden, Repo-Format spezifiziert) |
 | Remote-Repo | **fl-tech-design/easy-backup** (public, `origin/main`) |
-| Status | Konzeptphase – Doku + Ticket-Plan stehen, App noch nicht angelegt |
+| Status | App-Gerüst steht (Ticket #1) · Motor entschieden (D5) · `docs/format.md` v1 liegt vor |
 
 ## Warum ein eigenes Projekt
 
@@ -41,6 +41,7 @@ project_easy_backup/
 ├── .gitignore
 └── docs/
     ├── plan.md         # konkreter Umsetzungsplan S0–S6
+    ├── format.md       # Repo-Format v1 (Chunk-Store) – Vertrag für den Motor
     ├── api.md          # API-Vertrag v1 (Felder, Endpunkte, Fehlercodes, Mock)
     ├── ticket-prompt.txt   # Arbeitsregeln/Ticket-Vorlage für dieses Repo
     ├── startprompt.md      # Startprompt Flutter-Chat (Ticket #1)
@@ -52,15 +53,15 @@ project_easy_backup/
     └── roadmap.md       # Meilensteine M0–M6
 ```
 
-Der Code-Ordner `app/` (Flutter) wird in **Ticket #1** angelegt – D4 ist
-entschieden: **Flutter, keine Web-GUI**.
+Der Code-Ordner `app/` (Flutter, GUI) steht seit **Ticket #1** – D4 ist
+entschieden: **Flutter, keine Web-GUI**. Der Motor entsteht in `agent/`
+(Python 3.12 im `.venv`, nur Standardbibliothek) nach `docs/format.md`.
 
 ## Nächste Schritte
 
-1. App-Gerüst in Flutter anlegen (Ticket #1), dann Quellen (#3) und
-   Änderungen (#4) – alles mit Mock-Daten.
-2. Motor entscheiden (Ticket #2), Repo auf `E:` + erstes Backup (#5), sobald
-   die Platte freigegeben ist (#7).
+1. Motor bauen (`agent/`, Etappe 1 nach `docs/format.md`), Repo auf `E:` +
+   erstes Backup (#5), sobald die Platte freigegeben ist (#7).
+2. Quellen (#3) und Änderungen (#4) in der App – mit Mock-Daten.
 3. Sync-Konzept mehrerer Geräte (#8), grafische Diff-Ansicht im GUI (#6).
 
 ## Verwandte Dokumente (außerhalb des Repos)

@@ -30,11 +30,39 @@ Technologie ist **Flutter**; eine **Web-GUI ist ausgeschlossen**.
 *Begründung:* ein Code für Windows/Linux (später Android), Nutzer will Flutter
 lernen und einsetzen. Built mit `flutter analyze` + `flutter test`.
 
-## D5 · Motor / Snapshot-Engine — **offen**
+## D5 · Motor / Snapshot-Engine — **entschieden: eigenes Chunk-Format** (23.12.2026)
 
-Kandidaten: `restic` (Empfehlung: single binary, Win+Linux, Dedupe, `diff`,
-`check`), `kopia` (ähnlich, GUI dünn), eigener Hash-Baum (kein Restore-Komfort).
-*Zu klären:* Ist `restic.exe` auf SOUNDSTATION akzeptabel (eine Datei, kein Dienst)?
+Eigenes Repository-Format nach **`docs/format.md` v1**: Dateien werden in feste
+**1-MiB-Blöcke** geteilt, je Block `SHA-256` über die **Originalbytes**, bereits
+bekannte Blöcke werden nur referenziert (**Dedupe**), neue Blöcke mit `zlib`
+komprimiert in **Pack-Dateien** (max. 1 GiB) geschrieben, Index in **SQLite**,
+Snapshots und Manifeste als JSON.
+Sprache: **Python 3.12 im `.venv`**, **nur Standardbibliothek** – keine
+Installation im System, keine zusätzlichen Pakete (`hashlib`, `zlib`, `sqlite3`
+sind eingebaut).
+
+*Begründung:* volle Kontrolle über Format und Bedienung („super einfach, super
+schnell"), kein Fremdprogramm auf SOUNDSTATION, **null Installationen** auf
+beiden Systemen, derselbe Code auf Windows und Linux, und die GUI liest
+dieselben JSON-Dateien, die der Motor schreibt. Die Reihenfolge **„Format vor
+Code"** ist eingehalten: die Spezifikation liegt vor der ersten Codezeile.
+
+*Verworfen:*
+- **restic** – technisch die stärkste Option (Dedupe, `check`, `restore`,
+  verschlüsselt), aber Fremd-Binary auf dem Ziel, Format nicht selbst
+  beherrschbar. Bleibt **Referenz** für Vergleiche und Notfall-Idee.
+- **kopia** – technisch gleichwertig, aber weniger verbreitet und dünnere Doku.
+- **Rust single-binary** – würde Windows-Target **plus** mingw-w64 im System
+  verlangen (zwei Installationen) und 2–3× mehr Code für dasselbe Ergebnis. Das
+  Format ist sprachneutral – ein späterer Wechsel der Sprache erfordert **keine**
+  Neu-Sicherung.
+- **Eigenbau ohne Blöcke** (Datei als Ganzes) – kein Dedupe, jede Änderung zieht
+  die ganze Datei nach.
+
+*Folgen:* Ticket #5 legt **kein** restic-Repo an, sondern initialisiert
+`E:\backup-repo` im eigenen Format. Verschlüsselung (`enc`) und
+inhaltsabhängige Blockgrenzen (`chunking`) sind im Format **reserviert**, aber
+nicht Teil von v1. Tests laufen mit `unittest` (Standard), nicht mit `pytest`.
 
 ## D6 · Transport — **offen (Vorschlag SSH/SFTP)**
 
