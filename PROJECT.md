@@ -3,9 +3,9 @@
 > **Einstiegspunkt für neue Chats.** Der Agent hält diese Datei bei jeder
 > Änderung aktuell (Stand, Versionen, Probleme, Issues). Wer hier neu einsteigt:
 > erst diese Datei lesen, dann loslegen – der Rest des Repos muss nur bei Bedarf
-> nachgeschaut werden. Stand: 2026-12-23, 21:30 (**Grafische Diff-Ansicht**
+> nachgeschaut werden. Stand: 2026-12-23, 21:45 (**Grafische Diff-Ansicht**
 > umgesetzt: zwei Spalten alt/neu, Umschalter „vereint", 1-MiB-Grenze,
-> GUI **0.6.0**, Ticket #6 – Issue noch offen). Davor: erster echter Lauf
+> GUI **0.6.0**, **Issue #6 CLOSED**). Davor: erster echter Lauf
 > (Motor **0.1.0**, `E:\Backup 01`, **Issue #5 CLOSED**, GUI 0.5.0),
 > Änderungen-Screen (#4, GUI 0.4.0), Dark Mode (#9), Quellen-Screen (#3),
 > eigenes Chunk-Format (#2, D5).
@@ -82,7 +82,8 @@ Mock-Daten).
 
 ## Aktueller Stand
 
-- **Ticket #6, grafische Diff-Ansicht (23.12., GUI 0.6.0, Issue noch offen):**
+- **Ticket #6, grafische Diff-Ansicht (23.12., GUI 0.6.0, Commit `d8fbc80`,
+  Doku `3254a21`, Issue #6 CLOSED):**
   der Klick-Vergleich aus #4 zeigt jetzt **zwei Spalten** – links alt, rechts
   neu (Standard), umschaltbar auf „vereint".
   * `lib/models/diff_pair.dart` (**neu**): `DiffPairRow` (links/rechts, eine
@@ -400,9 +401,8 @@ Manifest-Dedupe (§ 10 Punkt 3) und Delta-Push.
 
 ## Backlog (GitHub Issues)
 
-**Stand 23.12. 21:30: vierzehn Issues – #1, #2, #3, #4, #5 und #9 CLOSED;
-#6 ist umgesetzt (GUI 0.6.0, Issue noch offen, kommt auf echten Daten erst
-mit #11); #7, #8 und #10–#14 offen.**
+**Stand 23.12. 21:45: vierzehn Issues – #1, #2, #3, #4, #5, #6 und #9
+CLOSED; #7, #8 und #10–#14 offen.** #6 läuft bis #11 auf Mock-Daten.
 Neu angelegt am 23.12.: **#10** Durchsatz/Delta-Push, **#11** GUI auf echten
 Repo-Daten, **#12** Restore vom Ziel beweisen, **#13** Manifest als Block,
 **#14** Konzept 3D-Objekte vergleichen.
@@ -415,7 +415,7 @@ Repo-Daten, **#12** Restore vom Ziel beweisen, **#13** Manifest als Block,
 | **2** | Motor wählen: restic / kopia / eigenes Verfahren (D5) | Entscheidung | keine – **fertig 23.12.: eigenes Chunk-Format** (Commit `22c1c77`, CLOSED) |
 | **5** | Erstes echtes Backup auf `E:` (Repo anlegen + Snapshot) | Code/System | **fertig 23.12.** (Motor 0.1.0, GUI 0.5.0, Commit `1866e62`, CLOSED) – Folgearbeit in #11/#12/#13 |
 | **7** | Harddisk `E:` nach dem Vollformat prüfen und freigeben | Hardware | Nachtlauf 24.12. 00:00 |
-| **6** | Flutter-App: grafische Diff-Ansicht (GitHub-Stil) | Code, Prio 2 | #4 – **umgesetzt 23.12.** (GUI 0.6.0: zwei Spalten, Umschalter, 1-MiB-Grenze) – Issue noch offen, echte Manifeste mit #11 |
+| **6** | Flutter-App: grafische Diff-Ansicht (GitHub-Stil) | Code, Prio 2 | #4 – **fertig 23.12.** (GUI 0.6.0: zwei Spalten, Umschalter, 1-MiB-Grenze, CLOSED); echte Manifeste mit #11 |
 | **8** | Konzept: mehrere Geräte auf denselben Stand (D11) | Konzept | nach #2 |
 | **9** | GUI: Dark Mode (Standard dunkel, umschaltbar auf hell) | Code | nach #1/#3 – **fertig 23.12.** (GUI 0.3.0, Commit `fee458f`, CLOSED) |
 
