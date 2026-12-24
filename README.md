@@ -51,7 +51,8 @@ project_easy_backup/
     ├── system-inventar.md  # gemessene Fakten beider Systeme
     ├── architektur.md   # geplanter Aufbau, Datenfluss, Sicherheitsmodell
     ├── entscheidungen.md   # ADR-Liste D1–D11: entschieden / offen
-    └── roadmap.md       # Meilensteine M0–M6
+    ├── roadmap.md       # Meilensteine M0–M6
+    └── historie.md      # Ticket-Chronologie, Messwerte, Abnahmen (aus PROJECT.md ausgelagert)
 ```
 
 Der Code-Ordner `app/` (Flutter, GUI) steht seit **Ticket #1** – D4 ist
