@@ -4,6 +4,7 @@ import 'data/backup_runner.dart';
 import 'data/catalog_source.dart';
 import 'data/engine_diff_file_source.dart';
 import 'data/engine_settings.dart';
+import 'data/engine_target_source.dart';
 import 'data/folder_picker.dart';
 import 'data/selection_store.dart';
 import 'data/settings_store.dart';
@@ -19,7 +20,7 @@ import 'ui/target_screen.dart';
 ///
 /// Getrennte Versionierung: Der Agent hat eine eigene Nummer (`agent/VERSION`,
 /// derzeit 0.4.0) – nie dieselbe Nummer für beides.
-const String appVersion = '0.9.0';
+const String appVersion = '0.10.0';
 
 /// Erscheinungsbild beim ersten Start, solange nichts gespeichert ist.
 const AppThemeMode defaultThemeMode = AppThemeMode.dark;
@@ -31,10 +32,13 @@ void main() {
 /// Wurzel der App: hält das Erscheinungsbild (Standard **dunkel**,
 /// umschaltbar) und merkt die Wahl in `settings.json`.
 class EasyBackupApp extends StatefulWidget {
-  const EasyBackupApp({super.key, this.settings});
+  const EasyBackupApp({super.key, this.settings, this.targetSource});
 
   /// Ablage der Einstellungen; ohne Angabe `settings.json` im Config-Ordner.
   final SettingsSink? settings;
+
+  /// Woher die Ziele kommen; ohne Angabe der Motor (`targets`).
+  final TargetSource? targetSource;
 
   @override
   State<EasyBackupApp> createState() => _EasyBackupAppState();
@@ -91,7 +95,11 @@ class _EasyBackupAppState extends State<EasyBackupApp> {
       // Schema des Betriebssystems.
       themeMode:
           _mode == AppThemeMode.dark ? ThemeMode.dark : ThemeMode.light,
-      home: HomeShell(themeMode: _mode, onToggleTheme: _toggleTheme),
+      home: HomeShell(
+        themeMode: _mode,
+        onToggleTheme: _toggleTheme,
+        targetSource: widget.targetSource,
+      ),
     );
   }
 }
@@ -109,6 +117,7 @@ class HomeShell extends StatefulWidget {
     super.key,
     required this.themeMode,
     required this.onToggleTheme,
+    this.targetSource,
   });
 
   /// Aktuelles Erscheinungsbild (bestimmt Symbol und Tooltip des Umschalters).
@@ -116,6 +125,9 @@ class HomeShell extends StatefulWidget {
 
   /// Schaltet zwischen dunkel und hell um.
   final VoidCallback onToggleTheme;
+
+  /// Ziele vom Motor; ohne Angabe `EngineTargetSource` (Scan am Ziel).
+  final TargetSource? targetSource;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -130,6 +142,11 @@ class _HomeShellState extends State<HomeShell> {
 
   /// Quellen aus der eigenen Ablage, sonst die Mock-Liste (Ticket #11).
   late final SourceSource _sources = StoredSourceSource();
+
+  /// Ziele: Scan am Ziel über den Motor (GUI 0.10.0) – nicht mehr die
+  /// Beispiel-Datei im App-Paket.
+  late final TargetSource _targets =
+      widget.targetSource ?? EngineTargetSource();
 
   /// Zählt erfolgreiche Läufe. Ein neuer Wert gibt dem „Änderungen"-Screen
   /// einen neuen Key – er lädt damit die echten Daten nach (Ticket #11).
@@ -206,7 +223,7 @@ class _HomeShellState extends State<HomeShell> {
                   onDataChanged: () => setState(() => _dataToken++),
                 ),
                 TargetScreen(
-                  source: TargetRepository(),
+                  source: _targets,
                   selectionSink: SelectionStore(),
                   engineStore: EngineSettingsStore(),
                 ),

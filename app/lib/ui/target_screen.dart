@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../data/engine_settings.dart';
@@ -137,10 +139,35 @@ class _TargetScreenState extends State<TargetScreen> {
           ),
         if (widget.engineStore != null) ...<Widget>[
           const SizedBox(height: 8),
-          _EngineSettingsCard(store: widget.engineStore!),
+          _EngineSettingsCard(
+            store: widget.engineStore!,
+            onSaved: _refreshTargets,
+          ),
         ],
       ],
     );
+  }
+
+  /// Ziele still nachladen (nachdem der Zielordner gespeichert wurde).
+  ///
+  /// Bewusst ohne Ladezustand: der Fokus im Textfeld bleibt erhalten. Geht der
+  /// Scan schief, bleibt die bisherige Liste stehen – der nächste Aufruf von
+  /// [_load] (oder „Erneut versuchen") zeigt den Fehler im Klartext.
+  Future<void> _refreshTargets() async {
+    try {
+      final targets = await widget.source.loadTargets();
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _targets = targets;
+        _selectedId = targets.any((target) => target.id == _selectedId)
+            ? _selectedId
+            : null;
+      });
+    } catch (error) {
+      debugPrint('Ziele konnten nicht neu geladen werden: $error');
+    }
   }
 }
 
@@ -364,7 +391,7 @@ class _EmptyView extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              'Mock-Daten: app/assets/mock/targets.json',
+              'Der Scan auf dem Ziel hat keine Laufwerke geliefert.',
               style: theme.textTheme.bodySmall,
               textAlign: TextAlign.center,
             ),
@@ -375,15 +402,23 @@ class _EmptyView extends StatelessWidget {
   }
 }
 
-/// Einstellungen des Ziels: Rechner und Zielordner (Ticket #5).
+/// Einstellungen des Ziels: Rechner und Zielordner (Ticket #5, GUI 0.10.0).
 ///
 /// Hier wird der Ordner festgelegt, den die Sicherung auf dem Backup-Laufwerk
 /// anlegt (z. B. „Backup 01"). Die Werte liegen in `engine.json` und werden
-/// beim Sichern gelesen – der Ordner entsteht beim ersten Lauf.
+/// beim Sichern und beim Ziel-Scan gelesen – der Ordner entsteht beim ersten
+/// Lauf.
+///
+/// **Speichert automatisch** (wie Quellen-Zuordnung und Zielauswahl): kein
+/// „Merken"-Knopf, 600 ms nach der letzten Eingabe wird geschrieben und
+/// [onSaved] gerufen.
 class _EngineSettingsCard extends StatefulWidget {
-  const _EngineSettingsCard({required this.store});
+  const _EngineSettingsCard({required this.store, this.onSaved});
 
   final EngineSettingsSink store;
+
+  /// Wird nach jedem erfolgreichen Speichern gerufen (Ziele neu scannen).
+  final VoidCallback? onSaved;
 
   @override
   State<_EngineSettingsCard> createState() => _EngineSettingsCardState();
@@ -392,6 +427,8 @@ class _EngineSettingsCard extends StatefulWidget {
 class _EngineSettingsCardState extends State<_EngineSettingsCard> {
   final TextEditingController _host = TextEditingController();
   final TextEditingController _folder = TextEditingController();
+  Timer? _debounce;
+  bool _dirty = false;
   bool _loading = true;
   String? _error;
   String? _note;
@@ -404,6 +441,11 @@ class _EngineSettingsCardState extends State<_EngineSettingsCard> {
 
   @override
   void dispose() {
+    _debounce?.cancel();
+    if (_dirty) {
+      // Letzte Eingabe nicht verlieren: vor dem Freigeben der Felder sichern.
+      _save();
+    }
     _host.dispose();
     _folder.dispose();
     super.dispose();
@@ -432,7 +474,14 @@ class _EngineSettingsCardState extends State<_EngineSettingsCard> {
     }
   }
 
+  void _onChanged() {
+    _dirty = true;
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 600), _save);
+  }
+
   Future<void> _save() async {
+    _debounce?.cancel();
     final host = _host.text.trim().isEmpty
         ? EngineSettings.defaultHost
         : _host.text.trim();
@@ -440,16 +489,21 @@ class _EngineSettingsCardState extends State<_EngineSettingsCard> {
         ? EngineSettings.defaultFolder
         : _folder.text.trim();
     if (folder.contains('/') || folder.contains('\\')) {
-      setState(() => _note = 'Der Zielordner ist ein einzelner Name, keine Pfadangabe.');
+      _dirty = false;
+      if (mounted) {
+        setState(() => _note = 'Der Zielordner ist ein einzelner Name, keine Pfadangabe.');
+      }
       return;
     }
     final settings = EngineSettings(host: host, folder: folder);
+    _dirty = false;
     try {
       await widget.store.save(settings);
       if (!mounted) {
         return;
       }
       setState(() => _note = 'Gespeichert: ${settings.remoteTarget}');
+      widget.onSaved?.call();
     } catch (error) {
       if (!mounted) {
         return;
@@ -474,7 +528,8 @@ class _EngineSettingsCardState extends State<_EngineSettingsCard> {
             const SizedBox(height: 4),
             Text(
               'Der Ordner wird beim ersten Sichern auf dem Ziel angelegt '
-              '(Vorgabe: „${EngineSettings.defaultFolder}").',
+              '(Vorgabe: „${EngineSettings.defaultFolder}"). '
+              'Änderungen werden automatisch gespeichert.',
               style: theme.textTheme.bodySmall,
             ),
             const SizedBox(height: 12),
@@ -490,6 +545,7 @@ class _EngineSettingsCardState extends State<_EngineSettingsCard> {
                     child: TextField(
                       key: const Key('engine-host-field'),
                       controller: _host,
+                      onChanged: (_) => _onChanged(),
                       decoration: const InputDecoration(
                         labelText: 'Rechner (SSH-Ziel)',
                         border: OutlineInputBorder(),
@@ -502,6 +558,7 @@ class _EngineSettingsCardState extends State<_EngineSettingsCard> {
                     child: TextField(
                       key: const Key('engine-folder-field'),
                       controller: _folder,
+                      onChanged: (_) => _onChanged(),
                       decoration: const InputDecoration(
                         labelText: 'Zielordner',
                         border: OutlineInputBorder(),
@@ -511,30 +568,22 @@ class _EngineSettingsCardState extends State<_EngineSettingsCard> {
                   ),
                 ],
               ),
-            const SizedBox(height: 12),
-            Row(
-              children: <Widget>[
-                FilledButton.icon(
-                  key: const Key('engine-settings-save'),
-                  onPressed: _loading ? null : _save,
-                  icon: const Icon(Icons.save),
-                  label: const Text('Zielordner merken'),
-                ),
-                const SizedBox(width: 12),
-                if (_note != null)
-                  Expanded(
-                    child: Text(_note!, style: theme.textTheme.bodySmall),
-                  ),
-                if (_error != null)
-                  Expanded(
-                    child: Text(
-                      'Nicht lesbar: $_error',
-                      style: theme.textTheme.bodySmall
-                          ?.copyWith(color: theme.colorScheme.error),
-                    ),
-                  ),
-              ],
-            ),
+            if (_note != null) ...<Widget>[
+              const SizedBox(height: 12),
+              Text(
+                _note!,
+                key: const Key('engine-settings-note'),
+                style: theme.textTheme.bodySmall,
+              ),
+            ],
+            if (_error != null) ...<Widget>[
+              const SizedBox(height: 12),
+              Text(
+                'Nicht lesbar: $_error',
+                style: theme.textTheme.bodySmall
+                    ?.copyWith(color: theme.colorScheme.error),
+              ),
+            ],
           ],
         ),
       ),

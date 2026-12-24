@@ -1,7 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:app/data/target_source.dart';
 import 'package:app/main.dart';
+import 'package:app/models/target.dart';
+
+/// Ziele für den Rahmen-Test: kein SSH, keine Liste.
+class _NoTargets implements TargetSource {
+  @override
+  Future<List<Target>> loadTargets() async => const <Target>[];
+}
 
 void main() {
   testWidgets('Navigationsschiene führt von den Quellen zu den Zielen',
@@ -13,7 +21,7 @@ void main() {
 
     // `pump` statt `pumpAndSettle`: die Screens laden echte Dateien/Assets,
     // was im Test-Fake-Async nie fertig wird – der Ladezustand genügt.
-    await tester.pumpWidget(const EasyBackupApp());
+    await tester.pumpWidget(EasyBackupApp(targetSource: _NoTargets()));
     await tester.pump();
 
     expect(find.byKey(const Key('home-rail')), findsOneWidget);
@@ -41,7 +49,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const EasyBackupApp());
+    await tester.pumpWidget(EasyBackupApp(targetSource: _NoTargets()));
     await tester.pump();
 
     await tester.tap(find.text('Änderungen'));
@@ -53,6 +61,6 @@ void main() {
   });
 
   test('GUI-Version passt zu pubspec.yaml', () {
-    expect(appVersion, '0.9.0');
+    expect(appVersion, '0.10.0');
   });
 }

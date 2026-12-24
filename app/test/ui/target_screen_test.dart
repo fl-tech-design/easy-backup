@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:app/data/engine_settings.dart';
 import 'package:app/data/selection_store.dart';
 import 'package:app/data/target_source.dart';
 import 'package:app/models/target.dart';
@@ -75,9 +76,33 @@ Target _teraT2() => Target(
       checkedAt: DateTime.utc(2026, 12, 23, 16, 9),
     );
 
-Widget _app(TargetSource source, SelectionSink sink) => MaterialApp(
-      home: TargetScreen(source: source, selectionSink: sink),
+Widget _app(
+  TargetSource source,
+  SelectionSink sink, {
+  EngineSettingsSink? engineStore,
+}) =>
+    MaterialApp(
+      home: TargetScreen(
+        source: source,
+        selectionSink: sink,
+        engineStore: engineStore,
+      ),
     );
+
+/// Merkt die Einstellungen im Speicher – ohne Datei.
+class _MemoryEngine implements EngineSettingsSink {
+  EngineSettings settings = const EngineSettings();
+  int saves = 0;
+
+  @override
+  Future<EngineSettings> load() async => settings;
+
+  @override
+  Future<void> save(EngineSettings value) async {
+    saves++;
+    settings = value;
+  }
+}
 
 void main() {
   testWidgets('zeigt zwei Ziele mit Status-Badge', (tester) async {
@@ -157,5 +182,79 @@ void main() {
     expect(find.byKey(const Key('targets-error')), findsNothing);
     expect(find.text('BUDISC (E:)'), findsOneWidget);
     expect(source.calls, 2);
+  });
+
+  testWidgets('Zielordner speichert automatisch – kein Merken-Knopf',
+      (tester) async {
+    final engine = _MemoryEngine();
+    await tester.pumpWidget(_app(
+      _FakeSource(<Target>[_budisc()]),
+      _MemorySink(),
+      engineStore: engine,
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('engine-settings-card')), findsOneWidget);
+    expect(find.byKey(const Key('engine-settings-save')), findsNothing);
+    expect(find.text('Zielordner merken'), findsNothing);
+    expect(engine.saves, 0);
+
+    await tester.enterText(
+      find.byKey(const Key('engine-folder-field')),
+      'Backup 02',
+    );
+    await tester.pump(const Duration(milliseconds: 700));
+    await tester.pumpAndSettle();
+
+    expect(engine.saves, 1);
+    expect(engine.settings.folder, 'Backup 02');
+    expect(
+      find.textContaining('Gespeichert: aihq01-server-host:/E:/Backup 02'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('Pfadangabe im Zielordner wird nicht gespeichert',
+      (tester) async {
+    final engine = _MemoryEngine();
+    await tester.pumpWidget(_app(
+      _FakeSource(<Target>[_budisc()]),
+      _MemorySink(),
+      engineStore: engine,
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const Key('engine-folder-field')),
+      r'Backup\02',
+    );
+    await tester.pump(const Duration(milliseconds: 700));
+    await tester.pumpAndSettle();
+
+    expect(engine.saves, 0);
+    expect(
+      find.text('Der Zielordner ist ein einzelner Name, keine Pfadangabe.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('leeres Feld fällt auf die Vorgaben zurück', (tester) async {
+    final engine = _MemoryEngine()
+      ..settings = const EngineSettings(host: 'ANDERER', folder: 'Alt');
+
+    await tester.pumpWidget(_app(
+      _FakeSource(<Target>[_budisc()]),
+      _MemorySink(),
+      engineStore: engine,
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('engine-folder-field')), '');
+    await tester.pump(const Duration(milliseconds: 700));
+    await tester.pumpAndSettle();
+
+    expect(engine.saves, 1);
+    expect(engine.settings.folder, EngineSettings.defaultFolder);
+    expect(engine.settings.host, 'ANDERER');
   });
 }
