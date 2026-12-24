@@ -44,7 +44,6 @@ project_easy_backup/
     ├── plan.md         # konkreter Umsetzungsplan S0–S6
     ├── format.md       # Repo-Format v1 (Chunk-Store) – Vertrag für den Motor
     ├── api.md          # API-Vertrag v1 (Felder, Endpunkte, Fehlercodes, Mock)
-    ├── ticket-prompt.txt   # Arbeitsregeln/Ticket-Vorlage für dieses Repo
     ├── startprompt.md      # Startprompt Flutter-Chat (Ticket #1)
     ├── startprompt-harddisk.md  # Startprompt Hardware-Chat (E:, SMART)
     ├── optionen.md      # Auflistung aller Lösungswege (A–D) + Bewertung
@@ -54,6 +53,10 @@ project_easy_backup/
     ├── roadmap.md       # Meilensteine M0–M6
     └── historie.md      # Ticket-Chronologie, Messwerte, Abnahmen (aus PROJECT.md ausgelagert)
 ```
+
+Die Ticket-Vorlage mit den Arbeitsregeln liegt bewusst **nicht** im öffentlichen
+Repo: lokale Kopie `/home/tohan/backups/easy-backup-ticket-prompt.txt`.
+Projektübergreifendes Systemwissen: `~/system_clive/PROJECT.md` + `docs/system.md`.
 
 Der Code-Ordner `app/` (Flutter, GUI) steht seit **Ticket #1** – D4 ist
 entschieden: **Flutter, keine Web-GUI**. Der Motor entsteht in `agent/`

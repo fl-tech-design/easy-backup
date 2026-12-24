@@ -16,8 +16,8 @@ Arbeitsordner /home/tohan/project_easy_backup, Repo fl-tech-design/easy-backup.
 
 Einstieg in dieser Reihenfolge:
 1. PROJECT.md lesen (Projektgedächtnis).
-2. docs/ticket-prompt.txt lesen (Arbeitsregeln: Buttons, nie raten,
-   read-only Bericht zuerst, keine Commits/Pushes ohne Freigabe).
+2. /home/tohan/backups/easy-backup-ticket-prompt.txt lesen (Arbeitsregeln: Buttons,
+   nie raten, read-only Bericht zuerst, keine Commits/Pushes ohne Freigabe).
 3. docs/api.md lesen – das ist der API-Vertrag, gegen den die App gebaut wird
    (Mock-Daten mit genau denselben Feldern).
 4. Ticket holen: gh issue view 1 -R fl-tech-design/easy-backup --comments
