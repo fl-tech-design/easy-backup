@@ -21,12 +21,13 @@ from eb_catalog import build_catalog
 from eb_engine import DEFAULT_EXCLUDES, backup, diff, rebuild_index, restore, verify
 from eb_filediff import DEFAULT_CONTEXT, MAX_LINES, PathNotFound, diff_file
 from eb_repo import Repo, RepoError, RepoLocked
+from eb_setup import SetupError, setup as setup_ssh
 from eb_transfer import TransferError, collect_files, pull, push, split_remote
 from eb_targets import TargetScanError, list_targets
 from eb_util import human_bytes
 
 #: Agent-Version (getrennt von GUI und Format, `docs/format.md` § 18).
-VERSION = "0.5.0"
+VERSION = "0.6.0"
 
 #: Exit-Codes laut Format § 15.
 EXIT_OK = 0
@@ -336,6 +337,21 @@ def cmd_targets(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def cmd_setup(args: argparse.Namespace) -> int:
+    password = None
+    if args.password_stdin:
+        password = sys.stdin.readline().rstrip("\r\n") or None
+    result = setup_ssh(
+        args.host,
+        args.user,
+        password=password,
+        port=args.port,
+        alias=args.alias,
+    )
+    _emit({"ok": result["ok"], "setup": result}, args.json, result["steps"])
+    return EXIT_OK if result["ok"] else EXIT_ERROR
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="easy-backup-engine",
@@ -424,6 +440,22 @@ def build_parser() -> argparse.ArgumentParser:
     )
     item.add_argument("--json", action="store_true", help="Ausgabe als JSON (für die GUI)")
     item.set_defaults(handler=cmd_targets)
+
+    item = sub.add_parser(
+        "setup",
+        help="SSH-Zugang einrichten: Schlüssel erzeugen, am Ziel hinterlegen, ~/.ssh/config",
+    )
+    item.add_argument("--host", required=True, help="Hostname oder IP des Servers")
+    item.add_argument("--user", required=True, help="Benutzer am Server")
+    item.add_argument("--port", type=int, default=22, help="SSH-Port (Vorgabe 22)")
+    item.add_argument("--alias", default=None, help="Name in ~/.ssh/config (Vorgabe aus dem Host)")
+    item.add_argument(
+        "--password-stdin",
+        action="store_true",
+        help="Passwort einmalig aus stdin lesen (wird nicht gespeichert)",
+    )
+    item.add_argument("--json", action="store_true", help="Ausgabe als JSON (für die GUI)")
+    item.set_defaults(handler=cmd_setup)
     return parser
 
 
@@ -435,7 +467,7 @@ def main(argv: list[str] | None = None) -> int:
     except RepoLocked as error:
         _emit({"ok": False, "error": str(error)}, getattr(args, "json", False), ["GESPERRT: %s" % error])
         return EXIT_BLOCKED
-    except (RepoError, TransferError, TargetScanError, OSError) as error:
+    except (RepoError, TransferError, TargetScanError, SetupError, OSError) as error:
         _emit({"ok": False, "error": str(error)}, getattr(args, "json", False), ["FEHLER: %s" % error])
         return EXIT_ERROR
 
