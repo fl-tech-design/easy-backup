@@ -6,9 +6,8 @@ nichts umformuliert. Hier steht die Ticket-Chronologie mit Messwerten und Abnahm
 Tickets selbst leben ausschließlich in GitHub:
 `gh issue list -R fl-tech-design/easy-backup --state all`
 
-- **Ziele-Seite auf echte Daten (24.12. 14:10, Motor 0.4.0 → 0.5.0, GUI 0.9.0
-  → 0.10.0; kein Format-Wechsel; Arbeitsauftrag des Nutzers, Ticket noch nicht
-  angelegt):**
+- **Ziele-Seite auf echte Daten (Ticket #22, 24.12. 14:10, Motor 0.4.0 → 0.5.0,
+  GUI 0.9.0 → 0.10.0; kein Format-Wechsel):**
   * **Warum vorher nur E: und L: zu sehen waren:** Die Ziele kamen aus der
     fest eingebauten Beispieldatei `app/assets/mock/targets.json` (2 Einträge
     vom 23.12.) – kein Scan, `K:`/`C:` fehlten dort einfach.
