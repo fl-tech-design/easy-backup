@@ -29,7 +29,7 @@ Repo-Format.
 |---|---|---|
 | Motor | **eigenes Chunk-Format** (Python 3.12, `.venv`, nur Standardbibliothek) – entschieden D5 | keine Installationen, Format selbst beherrschbar, Dedupe über 1-MiB-Blöcke, Spezifikation in `docs/format.md` |
 | Transport | SSH/SFTP zu SOUNDSTATION | schon gehärtet, key-only, keine Firewall-Änderung |
-| Repo | `E:\backup-repo` | NTFS, 1,82 TiB, leer |
+| Repo | `E:\Backup 01` | NTFS, 1,82 TiB, leer |
 | Quelle 1 | Windows: `K:\BACKUP`, `K:\BU-Data`, `K:\ai-hq`, `K:\homeBACKUP_RSYNC` | lokal, kein Transport nötig |
 | Quelle 2 | Linux: ausgewählte Ordner im WSL-Home | per SFTP, nur was wirklich gebraucht wird |
 | GUI | **Flutter-Desktop** (Windows + Linux), entschieden als D4 | ein Code, gleiche Optik, später Android; **keine Web-GUI** |

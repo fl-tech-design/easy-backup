@@ -6,7 +6,7 @@
 > Chronologie, Messwerte und Abnahmen: **`docs/historie.md`**.
 > **Pflegeregel:** Diese Datei wird nur bei **technischen** Änderungen aktualisiert
 > (Stand, Versionen, Systeme, Fallstricke, Probleme). Tickets nur als Nummer + Status,
-> Details in GitHub. Stand: **2026-12-24, 12:51**.
+> Details in GitHub. Stand: **2026-12-24, 13:50**.
 
 ## Was ist das
 
@@ -59,7 +59,7 @@ ausgelöst wird. Überblick/Einstieg: `README.md`.
 |---|---|---|
 | **Agent** (Backend/CLI) | **0.4.0** | `agent/VERSION` + Konstante in `agent/main.py` |
 | **Repo-Format** | **1** | `format_version` in `repo.json` – Spezifikation `docs/format.md` |
-| **GUI** (Flutter) | **0.8.0** | `app/pubspec.yaml` + `appVersion` in `app/lib/main.dart` |
+| **GUI** (Flutter) | **0.9.0** | `app/pubspec.yaml` + `appVersion` in `app/lib/main.dart` |
 
 Regel: **Jede Änderung an einer Komponente = eigener Versions-Bump**, nie dieselbe
 Nummer für Agent und GUI. Bump wird vor dem Build per Button bestätigt.
@@ -86,8 +86,10 @@ Doku: `docs/architektur.md` · `docs/plan.md` (S0–S6) · `docs/entscheidungen.
 - **Motor 0.4.0** (`agent/`): `init`, `backup`, `diff`, `diff-file`, `catalog`,
   `restore`, `verify`, `push`, `index` – **58 `unittest`-Tests grün**.
 - **Transport:** SSH/SFTP (D6) mit **Delta-Push** (Motor 0.2.0, #10 Schritt 3).
-- **GUI 0.8.0:** Screens Ziel · Quellen · Änderungen; echte Repo-Daten statt Mock
-  (#11 CLOSED), Datei-Vergleich auf Klick (#15 CLOSED), Dark Mode (#9), 191 Tests grün.
+- **GUI 0.9.0:** Screens **Quellen · Ziele · Änderungen** (Quellen zuoberst,
+  dort startet die App); echte Repo-Daten statt Mock (#11 CLOSED),
+  Datei-Vergleich auf Klick (#15 CLOSED), Dark Mode (#9), **Quelle entfernen**
+  mit Rückfrage, kein Rechner-Feld mehr im Dialog, 194 Tests grün.
 - **`E:` ist frei, aber leer:** das Vollformat vom 24.12. hat `E:\Backup 01` gelöscht
   → **Repo-Neuaufbau steht aus**. Ein erneutes `format E:` würde das neue Repo löschen.
 - **Staging-Repo** `/home/tohan/easy-backup-repo` (Client) ist unberührt, weiter für
@@ -96,7 +98,12 @@ Doku: `docs/architektur.md` · `docs/plan.md` (S0–S6) · `docs/entscheidungen.
   sind gelöscht; dokumentiert in `/home/tohan/backups/soundstation-aenderungen.md`.
 - **Größtes offenes Problem:** der Vollformat-Hänger vom 23.12. (5,4 %) hat sich am
   24.12. **nicht** wiederholt – Ursache ungeklärt.
-- `main == origin/main`, Arbeitsbaum sauber.
+- **Quellenliste ist leer:** `sources.json` = `[]` (die Test-/Beispielquellen
+  `k-backup`, `k-ai-hq`, `wsl-home`, `…testdata/Testordner1` sind am 24.12.
+  entfernt). Eine **fehlende** Datei würde die Mock-Liste zurückholen – leer
+  heißt `[]`, nicht löschen.
+- `main == origin/main` (Doku-Stand 24.12. 13:45 noch nicht committet), Arbeitsbaum
+  bis auf die Doku-Änderungen sauber.
 
 ## Fallstricke (sonst scheitert es)
 
@@ -119,14 +126,20 @@ Ticket #20). Entschieden: **D1–D6, D8, D11** – Details in `docs/entscheidung
 
 ## Nächste Schritte
 
-1. **Repo `E:\Backup 01` neu anlegen** und den ersten echten Snapshot schreiben
+1. **Entscheidungen vor dem ersten großen Lauf:** **D7/D10** (Umfang und
+   Ausnahmen von `home_main`, siehe `.rsync_exclude_backup`) und
+   **Verschlüsselung (#20)** – `enc: none`, und `.ssh/`, `.gnupg/`, `.pki/`
+   stehen in der Quelle.
+2. **#18** `home_main` vom `D:` (`/mnt/d/home_main`) vermessen (Größe,
+   Dateizahl, `diff`-Trockenlauf) – das ist zugleich Schritt 1 von **#10**.
+3. **Repo `E:\Backup 01` neu anlegen** und den ersten echten Snapshot schreiben
    (Motor 0.4.0; `E:` ist freigegeben) – Folgearbeit aus #5, kein eigenes Issue.
-2. **#18** `home_main` von `D:` (`/mnt/d/home_main`) auf das neue `E:` sichern.
-3. **#12** Restore vom Ziel beweisen · **#13** Manifest-Inhalt als Block ·
-   **#10** Kompression vor der Übertragung.
-4. **#16** Bild-Vergleich · **#17** Datamanager + Vorschau vor dem Sichern ·
-   **#19** Offline-Kopie · **#20** Verschlüsselung · **#21** dieses Brain.
-5. **D11-Sync-Code** (Drei-Wege-Vergleich + Konfliktkopie) – Ticket noch nicht angelegt.
+4. **#12** Restore vom Ziel beweisen · **#10** Kompressionsquote messen.
+5. Unabhängig von `E:` baubar: **#16** Bild-Vergleich · **#17** `--include` +
+   Vorschau vor dem Sichern (Test auf dem Staging-Repo) · **#13**
+   Manifest-Inhalt als Block · **#14** Konzept 3D-Vergleich.
+6. **#19** Offline-Kopie (braucht Home-Station-Infos + D9) · **D11-Sync-Code**
+   (Drei-Wege-Vergleich + Konfliktkopie) – Ticket noch nicht angelegt.
 
 ## Tickets
 
@@ -159,7 +172,7 @@ python3 main.py diff-file --repo /home/tohan/easy-backup-repo --snapshot <id> --
 
 cd ../app
 flutter analyze            # 0 Issues
-flutter test               # 191 Tests, müssen grün sein
+flutter test               # 194 Tests, müssen grün sein
 flutter build linux --debug
 ./build/linux/x64/debug/bundle/app > /tmp/easy_backup_app.log 2>&1   # WSLg, libEGL/MESA-Warnungen sind normal
 pkill -f 'bundle/app'      # beenden
@@ -170,4 +183,5 @@ pkill -f 'bundle/app'      # beenden
 - **Daten der App** (`~/.config/easy_backup/`, Windows `%APPDATA%\easy_backup\`):
   `selection.json` (Ziel) · `sources.json` (Quellen + Zuordnung) · `settings.json`
   (dunkel/hell) · `engine.json` (Rechner, Zielordner, Repo-Pfad, Motor-Pfad).
-  Diese Dateien löschen setzt die App auf die Mock-Daten zurück.
+  Diese Dateien löschen setzt die App auf die Mock-Daten zurück; eine **leere
+  Liste** (`[]`) heißt dagegen „keine Einträge".

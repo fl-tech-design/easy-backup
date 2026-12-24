@@ -8,9 +8,9 @@ Auto-Backup: gesichert wird, was bewusst ausgelöst wird.
 | | |
 |---|---|
 | Arbeitstitel | **Easy Backup** |
-| Stand | 2026-12-24, 11:30 (Motor **0.4.0** mit `catalog` + `diff-file`, GUI **0.8.0** mit Status, Änderungen und Datei-Vergleich aus dem echten Repo; **`E:` vollformatiert und freigegeben**, #7 CLOSED) |
+| Stand | 2026-12-24, 13:45 (Motor **0.4.0** mit `catalog` + `diff-file`, GUI **0.9.0** mit Quellen → Ziele → Änderungen aus dem echten Repo; **`E:` vollformatiert und freigegeben**, #7 CLOSED) |
 | Remote-Repo | **fl-tech-design/easy-backup** (public, `origin/main`) |
-| Status | Motor 0.4.0: eigenes Chunk-Format + SSH/SFTP mit Delta-Push + Katalog + Datei-Vergleich, 58 Tests grün · GUI 0.8.0: Ziel → Quellen → Änderungen, alles aus dem echten Repo · **Tickets und Status nur in GitHub** (`gh issue list -R fl-tech-design/easy-backup --state all`) · Chronologie: `docs/historie.md` · **nächster Schritt: Repo `E:\Backup 01` neu anlegen** |
+| Status | Motor 0.4.0: eigenes Chunk-Format + SSH/SFTP mit Delta-Push + Katalog + Datei-Vergleich, 58 Tests grün · GUI 0.9.0: Quellen → Ziele → Änderungen, alles aus dem echten Repo, Quelle entfernen mit Rückfrage, kein Rechner-Feld mehr · **Tickets und Status nur in GitHub** (`gh issue list -R fl-tech-design/easy-backup --state all`) · Chronologie: `docs/historie.md` · **nächster Schritt: Entscheidungen (D7/D10, Verschlüsselung #20), dann `home_main` vermessen und Repo `E:\Backup 01` neu anlegen** |
 
 ## Warum ein eigenes Projekt
 
@@ -27,7 +27,7 @@ Auto-Backup: gesichert wird, was bewusst ausgelöst wird.
 | | |
 |---|---|
 | Ziel | `E:` `BUDISC` NTFS, 1,82 TiB frei (SOUNDSTATION, WD Red 2 TB) |
-| Quellen | `K:` „4 TERA T1" 2 TB FAT32 · `L:` „4 TERA T2" 957 GB FAT32 |
+| Quellen | `K:` „4 TERA T1" 2 TB FAT32 · `L:` „4 TERA T2" 957 GB (892 GiB) FAT32 |
 | Transport | SSH/SFTP zu SOUNDSTATION, key-only (`~/.ssh/id_ed25519_win11`) |
 | Toolchain | Flutter 3.47.9 · Dart 3.13.7 · Python 3.12.3 (WSL) / 3.9.13 (Win) · Node 26 · Rust 1.99 · Git |
 | Fehlt auf Windows | `rsync`, `restic`, `kopia`, `node` |
@@ -61,11 +61,20 @@ entschieden: **Flutter, keine Web-GUI**. Der Motor entsteht in `agent/`
 
 ## Nächste Schritte
 
-1. **Repo auf `E:` neu aufbauen** – `E:\Backup 01` wurde durch das Vollformat
-   am 24.12. gelöscht; Motor 0.4.0 steht, Platte ist freigegeben (#7 CLOSED).
-2. Quellen (#3) und Änderungen (#4) in der App – mit Mock-Daten.
-3. Sync mehrerer Geräte – **Konzept liegt vor** (D11 entschieden, #8), der Code
-   fehlt noch; grafische Diff-Ansicht im GUI (#6, fertig in 0.6.0).
+1. **Entscheidungen vor dem ersten großen Lauf:** D7/D10 (Umfang und Ausnahmen
+   von `home_main`, siehe `.rsync_exclude_backup`) und Verschlüsselung
+   (Ticket #20) – ohne diese Entscheidung liegen `.ssh/`, `.gnupg/`, `.pki/`
+   unverschlüsselt auf `E:`.
+2. **`home_main` vermessen** (Größe, Dateizahl, `diff`-Trockenlauf) – erster
+   Schritt von #18 und #10 gemeinsam.
+3. **Repo `E:\Backup 01` neu aufbauen** und ersten echten Snapshot schreiben
+   (Motor 0.4.0, `E:` ist freigegeben, #7 CLOSED) → danach **#12**
+   (Restore-Beweis) und **#10** (Kompressionsquote).
+4. Unabhängig davon baubar: **#16** Bild-Vergleich, **#17** `--include` +
+   Vorschau vor dem Sichern, **#13** Manifest-Block, **#14** Konzept
+   3D-Vergleich.
+5. Sync mehrerer Geräte – **Konzept liegt vor** (D11 entschieden, #8), der Code
+   fehlt noch; die grafische Diff-Ansicht im GUI (#6) ist in 0.6.0 fertig.
 
 ## Verwandte Dokumente (außerhalb des Repos)
 

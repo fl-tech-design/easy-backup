@@ -6,7 +6,30 @@ nichts umformuliert. Hier steht die Ticket-Chronologie mit Messwerten und Abnahm
 Tickets selbst leben ausschließlich in GitHub:
 `gh issue list -R fl-tech-design/easy-backup --state all`
 
-- **Ticket #7 „Harddisk `E:` nach dem Vollformat prüfen und freigeben" –
+- **GUI-Feinschliff Quellen-Screen (24.12. 13:45, GUI 0.8.0 → 0.9.0, Motor
+  unverändert 0.4.0, kein Format-Wechsel; Arbeitsauftrag des Nutzers, Ticket
+  noch nicht angelegt):**
+  * **Navigationsreihenfolge:** links jetzt **Quellen → Ziele → Änderungen**
+    (Quellen zuoberst; die App startet auf „Backup-Quellen").
+  * **Quelle entfernen:** jede Quellen-Karte hat einen Knopf **Entfernen** mit
+    Rückfrage; die Meldung stellt klar, dass nur der Eintrag in
+    `sources.json` verschwindet und im Repo alles bleibt. Neue Schlüssel
+    `source-remove-<id>`, `remove-source-dialog`, `remove-source-cancel`,
+    `remove-source-confirm`.
+  * **Rechner-Feld entfernt:** „Rechner (leer = dieser Rechner)" im Dialog
+    „Quelle hinzufügen" (`add-source-host`) ist weg. Es war reine Beschriftung
+    (`origin.host`, `kind: remote`) – der Motor bekam immer nur `source.path`,
+    das Ziel kommt aus `engine.json`. Neue Quellen sind immer `kind: local`.
+  * **Mock-Hinweis weg:** „Mock-Daten: app/assets/mock/sources.json" im leeren
+    Zustand gelöscht.
+  * **Daten aufgeräumt:** `~/.config/easy_backup/sources.json` = `[]`
+    (die 4 Test-/Beispielquellen `k-backup`, `k-ai-hq`, `wsl-home`,
+    `…testdata/Testordner1` sind entfernt; Sicherung unter
+    `sources.json.bak-2026-12-24`). Wichtig: `[]` statt Datei löschen – sonst
+    fällt die App auf die Mock-Liste zurück.
+  * **Tests:** 191 → **194** (neu: Entfernen mit Rückfrage, Abbrechen,
+    Dialog ohne Rechner-Feld); `flutter analyze` 0 Issues.
+
   abgeschlossen 2026-12-24 (nur Doku/Abnahme, kein Code, kein Versions-Bump,
   kein Repo-Format-Wechsel, `docs/plan.md` + `README.md` nachgezogen):**
   * **Vollformat erfolgreich:** Der um 00:00 geplante Task formtierte nicht
