@@ -6,7 +6,36 @@ nichts umformuliert. Hier steht die Ticket-Chronologie mit Messwerten und Abnahm
 Tickets selbst leben ausschließlich in GitHub:
 `gh issue list -R fl-tech-design/easy-backup --state all`
 
-- **Ziele-Seite auf echte Daten (Ticket #22, 24.12. 14:10, Motor 0.4.0 → 0.5.0,
+- **SSH-Assistent + Laufwerk aus dem Ziel + Backup-Name (24.12. 15:20, Motor
+  0.5.0 → 0.6.0, GUI 0.10.0 → 0.11.0; kein Format-Wechsel; Arbeitsauftrag,
+  Ticket noch nicht angelegt):**
+  * **Kein festes `E:` mehr:** `EngineSettings.remoteTarget` (fest `…/E:/…`) ist
+    durch `remoteTargetFor(mount)` ersetzt; die Platte kommt aus dem der Quelle
+    zugeordneten Ziel. Beim Sichern wird das Ziel geprüft: kein Ziel, FAT32
+    (`readonly`), `full`, `missing`, `error` → Klartext-Meldung, **nichts wird
+    gesichert**.
+  * **Karte in Alltagssprache:** Feld „Rechner (SSH-Ziel)" entfernt, aus
+    „Zielordner" wird **„Backup-Name"**; Host und Pfade bleiben beim Speichern
+    erhalten (`copyWith`).
+  * **Motor-Befehl `setup`** (`agent/eb_setup.py`): erzeugt
+    `~/.ssh/id_ed25519_easybackup` per `ssh-keygen`, prüft, ob der Schlüssel
+    schon geht (`ssh -o BatchMode=yes`), hinterlegt ihn sonst **einmalig mit
+    Passwort** (`SSH_ASKPASS`, kein TTY; Passwort nur in einer 0600-Datei im
+    Temp-Ordner, sofort gelöscht): Linux `~/.ssh/authorized_keys` (700/600),
+    Windows `C:\ProgramData\ssh\administrators_authorized_keys` + `icacls`
+    nur SYSTEM/Administratoren; danach `~/.ssh/config`-Block
+    (`easy-backup-<host>`) und Verbindungstest. Das Passwort kommt über
+    **stdin** (nicht als Argument – sonst stünde es in der Prozessliste).
+    Kein PowerShell.
+  * **Messung 24.12. (SOUNDSTATION, Testdatei in `C:\Windows\Temp`, sofort
+    gelöscht):** `findstr … || echo <key>>> datei` ist idempotent (2 Läufe →
+    1 Eintrag), `icacls` setzt `SYSTEM:(F)` + `Administratoren:(F)`.
+  * **GUI:** Knopf „Server einrichten" auf der Ziele-Seite → Dialog (Server,
+    Benutzer, Passwort einmalig); nach Erfolg übernimmt die App den neuen
+    Alias in `engine.json` und lädt die Ziele neu.
+  * **Tests:** Motor 72 → **83** (`agent/tests/test_setup.py`), GUI 200 → **209**
+    (`engine_setup_test.dart`, Dialog-Tests).
+
   GUI 0.9.0 → 0.10.0; kein Format-Wechsel):**
   * **Warum vorher nur E: und L: zu sehen waren:** Die Ziele kamen aus der
     fest eingebauten Beispieldatei `app/assets/mock/targets.json` (2 Einträge

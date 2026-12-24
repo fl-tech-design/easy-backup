@@ -6,7 +6,7 @@
 > Chronologie, Messwerte und Abnahmen: **`docs/historie.md`**.
 > **Pflegeregel:** Diese Datei wird nur bei **technischen** Änderungen aktualisiert
 > (Stand, Versionen, Systeme, Fallstricke, Probleme). Tickets nur als Nummer + Status,
-> Details in GitHub. Stand: **2026-12-24, 14:10**.
+> Details in GitHub. Stand: **2026-12-24, 15:20**.
 
 ## Was ist das
 
@@ -57,9 +57,9 @@ ausgelöst wird. Überblick/Einstieg: `README.md`.
 
 | Komponente | Version | Ort |
 |---|---|---|
-| **Agent** (Backend/CLI) | **0.5.0** | `agent/VERSION` + Konstante in `agent/main.py` |
+| **Agent** (Backend/CLI) | **0.6.0** | `agent/VERSION` + Konstante in `agent/main.py` |
 | **Repo-Format** | **1** | `format_version` in `repo.json` – Spezifikation `docs/format.md` |
-| **GUI** (Flutter) | **0.10.0** | `app/pubspec.yaml` + `appVersion` in `app/lib/main.dart` |
+| **GUI** (Flutter) | **0.11.0** | `app/pubspec.yaml` + `appVersion` in `app/lib/main.dart` |
 
 Regel: **Jede Änderung an einer Komponente = eigener Versions-Bump**, nie dieselbe
 Nummer für Agent und GUI. Bump wird vor dem Build per Button bestätigt.
@@ -83,16 +83,19 @@ Doku: `docs/architektur.md` · `docs/plan.md` (S0–S6) · `docs/entscheidungen.
 
 ## Aktueller Stand (was jetzt gilt)
 
-- **Motor 0.5.0** (`agent/`): `init`, `backup`, `diff`, `diff-file`, `catalog`,
-  `restore`, `verify`, `push`, `index`, `targets` – **72 `unittest`-Tests grün**.
+- **Motor 0.6.0** (`agent/`): `init`, `backup`, `diff`, `diff-file`, `catalog`,
+  `restore`, `verify`, `push`, `index`, `targets`, `setup` – **83 `unittest`-Tests grün**.
 - **Transport:** SSH/SFTP (D6) mit **Delta-Push** (Motor 0.2.0, #10 Schritt 3).
-- **GUI 0.10.0:** Screens **Quellen · Ziele · Änderungen** (Quellen zuoberst,
+- **GUI 0.11.0:** Screens **Quellen · Ziele · Änderungen** (Quellen zuoberst,
   dort startet die App); echte Repo-Daten statt Mock (#11 CLOSED),
   Datei-Vergleich auf Klick (#15 CLOSED), Dark Mode (#9), **Quelle entfernen**
   mit Rückfrage, kein Rechner-Feld mehr im Dialog; **Ziele kommen vom Ziel**
-  (Motor-Befehl `targets`, Scan per `wmic`, FAT32 = `readonly`) statt aus der
-  Beispieldatei, **Zielordner speichert automatisch** (kein „Merken"-Knopf);
-  200 Tests grün.
+  (Motor-Befehl `targets`, Scan per `wmic`, FAT32 = `readonly`); **die Platte
+  kommt aus dem zugeordneten Ziel** (kein festes `E:` mehr – `remoteTargetFor`),
+  Sichern ohne/ mit untauglichem Ziel wird mit Klartext abgelehnt; Karte
+  **„Backup-Name"** statt „Zielordner/SSH-Ziel" (speichert automatisch);
+  **Assistent „Server einrichten"** (Motor `setup`: Schlüssel erzeugen, am Ziel
+  hinterlegen, `~/.ssh/config`); 209 Tests grün.
 - **`E:` ist frei, aber leer:** das Vollformat vom 24.12. hat `E:\Backup 01` gelöscht
   → **Repo-Neuaufbau steht aus**. Ein erneutes `format E:` würde das neue Repo löschen.
 - **Staging-Repo** `/home/tohan/easy-backup-repo` (Client) ist unberührt, weiter für
@@ -173,13 +176,13 @@ Hier stehen **keine** Tickettexte und keine Backlog-Tabelle.
 
 ```bash
 cd /home/tohan/project_easy_backup/agent
-python3 -m unittest discover -s tests -t .        # 72 Tests, müssen grün sein
+python3 -m unittest discover -s tests -t .        # 83 Tests, müssen grün sein
 python3 main.py catalog --repo /home/tohan/easy-backup-repo
 python3 main.py diff-file --repo /home/tohan/easy-backup-repo --snapshot <id> --path Notizen-1.txt
 
 cd ../app
 flutter analyze            # 0 Issues
-flutter test               # 200 Tests, müssen grün sein
+flutter test               # 209 Tests, müssen grün sein
 flutter build linux --debug
 ./build/linux/x64/debug/bundle/app > /tmp/easy_backup_app.log 2>&1   # WSLg, libEGL/MESA-Warnungen sind normal
 pkill -f 'bundle/app'      # beenden
