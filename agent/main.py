@@ -22,10 +22,11 @@ from eb_engine import DEFAULT_EXCLUDES, backup, diff, rebuild_index, restore, ve
 from eb_filediff import DEFAULT_CONTEXT, MAX_LINES, PathNotFound, diff_file
 from eb_repo import Repo, RepoError, RepoLocked
 from eb_transfer import TransferError, collect_files, pull, push, split_remote
+from eb_targets import TargetScanError, list_targets
 from eb_util import human_bytes
 
 #: Agent-Version (getrennt von GUI und Format, `docs/format.md` § 18).
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 
 #: Exit-Codes laut Format § 15.
 EXIT_OK = 0
@@ -307,6 +308,34 @@ def cmd_pull(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _bytes_text(value: int | None) -> str:
+    """Größe für die Textausgabe – unbekannt bleibt ein Fragezeichen, nie 0."""
+    return "?" if value is None else human_bytes(value)
+
+
+def cmd_targets(args: argparse.Namespace) -> int:
+    targets = list_targets(args.host, folder=args.folder)
+    lines = ["%d Laufwerk(e) auf %s" % (len(targets), args.host)]
+    for item in targets:
+        lines.append(
+            "  %-8s %-14s %-6s %-14s %s frei von %s"
+            % (
+                item["id"],
+                item["label"],
+                item["filesystem"] or "?",
+                item["status"],
+                _bytes_text(item["free_bytes"]),
+                _bytes_text(item["size_bytes"]),
+            )
+        )
+    _emit(
+        {"ok": True, "motor_version": VERSION, "targets": targets},
+        args.json,
+        lines,
+    )
+    return EXIT_OK
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="easy-backup-engine",
@@ -382,6 +411,19 @@ def build_parser() -> argparse.ArgumentParser:
     item.add_argument("--remote", required=True, help="host:/pfad")
     item.add_argument("--file", action="append", required=True, help="relativer Pfad im Repo")
     item.set_defaults(handler=cmd_pull)
+
+    item = sub.add_parser(
+        "targets",
+        help="Laufwerke auf dem Ziel-Rechner abfragen (für die GUI)",
+    )
+    item.add_argument("--host", required=True, help="SSH-Ziel (Alias aus ~/.ssh/config)")
+    item.add_argument(
+        "--folder",
+        default="Backup 01",
+        help="Zielordner, in dem das Repo liegt (Vorgabe: Backup 01)",
+    )
+    item.add_argument("--json", action="store_true", help="Ausgabe als JSON (für die GUI)")
+    item.set_defaults(handler=cmd_targets)
     return parser
 
 
@@ -393,7 +435,7 @@ def main(argv: list[str] | None = None) -> int:
     except RepoLocked as error:
         _emit({"ok": False, "error": str(error)}, getattr(args, "json", False), ["GESPERRT: %s" % error])
         return EXIT_BLOCKED
-    except (RepoError, TransferError, OSError) as error:
+    except (RepoError, TransferError, TargetScanError, OSError) as error:
         _emit({"ok": False, "error": str(error)}, getattr(args, "json", False), ["FEHLER: %s" % error])
         return EXIT_ERROR
 
