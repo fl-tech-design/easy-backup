@@ -26,7 +26,10 @@ void main() {
     final settings = await store.load();
     expect(settings.host, EngineSettings.defaultHost);
     expect(settings.folder, EngineSettings.defaultFolder);
-    expect(settings.remoteTarget, '${EngineSettings.defaultHost}:/E:/Backup 01');
+    expect(
+      settings.remoteTargetFor(r'E:\'),
+      '${EngineSettings.defaultHost}:/E:/Backup 01',
+    );
     // Repo und Motor werden aufgelöst, damit die Oberfläche Pfade anzeigen kann.
     expect(settings.repoPath.isNotEmpty, isTrue);
     expect(settings.agentPath.isNotEmpty, isTrue);
@@ -39,11 +42,25 @@ void main() {
     final settings = await store.load();
     expect(settings.host, 'aihq01-server-host');
     expect(settings.folder, 'Backup 01');
-    expect(settings.remoteTarget, 'aihq01-server-host:/E:/Backup 01');
+    expect(
+      settings.remoteTargetFor(r'C:\'),
+      'aihq01-server-host:/C:/Backup 01',
+    );
     expect(await file.exists(), isTrue);
     final raw = jsonDecode(await file.readAsString()) as Map<String, dynamic>;
     expect(raw['folder'], 'Backup 01');
     expect(raw.containsKey('saved_at'), isTrue);
+  });
+
+  test('Laufwerksbuchstabe kommt aus dem gewählten Ziel', () {
+    const settings = EngineSettings(folder: 'Backup 01');
+    expect(settings.remoteTargetFor(r'E:\'), 'aihq01-server-host:/E:/Backup 01');
+    expect(settings.remoteTargetFor('C:'), 'aihq01-server-host:/C:/Backup 01');
+    expect(settings.remoteTargetFor(r'e:\'), 'aihq01-server-host:/E:/Backup 01');
+    expect(EngineSettings.driveLetterOf(r'L:\'), 'L');
+    // Unbekanntes Laufwerk wird nicht geraten.
+    expect(EngineSettings.driveLetterOf(''), '');
+    expect(EngineSettings.driveLetterOf('irgendwas'), '');
   });
 
   test('kaputte Datei führt auf die Vorgaben zurück', () async {

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:app/data/engine_settings.dart';
+import 'package:app/data/engine_setup.dart';
 import 'package:app/data/selection_store.dart';
 import 'package:app/data/target_source.dart';
 import 'package:app/models/target.dart';
@@ -80,14 +81,42 @@ Widget _app(
   TargetSource source,
   SelectionSink sink, {
   EngineSettingsSink? engineStore,
+  SetupRunner? setupRunner,
 }) =>
     MaterialApp(
       home: TargetScreen(
         source: source,
         selectionSink: sink,
         engineStore: engineStore,
+        setupRunner: setupRunner,
       ),
     );
+
+/// Motor-Ersatz für den Assistenten: kein Prozess, festes Ergebnis.
+class _FakeSetup implements SetupRunner {
+  int calls = 0;
+  String? lastHost;
+  String? lastUser;
+  String? lastPassword;
+
+  @override
+  Future<SetupOutcome> run({
+    required String host,
+    required String user,
+    required String password,
+    int port = 22,
+  }) async {
+    calls++;
+    lastHost = host;
+    lastUser = user;
+    lastPassword = password;
+    return const SetupOutcome(
+      ok: true,
+      alias: 'easy-backup-192-168-1-25',
+      steps: <String>['Verbindungstest: OK'],
+    );
+  }
+}
 
 /// Merkt die Einstellungen im Speicher – ohne Datei.
 class _MemoryEngine implements EngineSettingsSink {
@@ -197,6 +226,9 @@ void main() {
     expect(find.byKey(const Key('engine-settings-card')), findsOneWidget);
     expect(find.byKey(const Key('engine-settings-save')), findsNothing);
     expect(find.text('Zielordner merken'), findsNothing);
+    // Kein SSH-Feld mehr – der Server steht fest.
+    expect(find.byKey(const Key('engine-host-field')), findsNothing);
+    expect(find.text('Rechner (SSH-Ziel)'), findsNothing);
     expect(engine.saves, 0);
 
     await tester.enterText(
@@ -209,7 +241,7 @@ void main() {
     expect(engine.saves, 1);
     expect(engine.settings.folder, 'Backup 02');
     expect(
-      find.textContaining('Gespeichert: aihq01-server-host:/E:/Backup 02'),
+      find.text('Gespeichert: Backup-Name „Backup 02"'),
       findsOneWidget,
     );
   });
@@ -233,7 +265,9 @@ void main() {
 
     expect(engine.saves, 0);
     expect(
-      find.text('Der Zielordner ist ein einzelner Name, keine Pfadangabe.'),
+      find.text(
+        'Bitte nur einen Namen eingeben, keinen Pfad (z. B. „Backup 01").',
+      ),
       findsOneWidget,
     );
   });
@@ -256,5 +290,59 @@ void main() {
     expect(engine.saves, 1);
     expect(engine.settings.folder, EngineSettings.defaultFolder);
     expect(engine.settings.host, 'ANDERER');
+  });
+
+  testWidgets('Server einrichten: Dialog meldet den neuen Alias',
+      (tester) async {
+    final fake = _FakeSetup();
+    await tester.pumpWidget(_app(
+      _FakeSource(<Target>[_budisc()]),
+      _MemorySink(),
+      engineStore: _MemoryEngine(),
+      setupRunner: fake,
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('target-setup')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('setup-dialog')), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('setup-host')), '192.168.1.25');
+    await tester.enterText(find.byKey(const Key('setup-user')), 'hansp');
+    await tester.enterText(find.byKey(const Key('setup-password')), 'geheim');
+    await tester.tap(find.byKey(const Key('setup-start')));
+    await tester.pumpAndSettle();
+
+    expect(fake.calls, 1);
+    expect(fake.lastHost, '192.168.1.25');
+    expect(fake.lastUser, 'hansp');
+    expect(fake.lastPassword, 'geheim');
+    expect(
+      find.textContaining('Fertig – die App nutzt jetzt'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('Server einrichten: leere Eingaben werden nicht abgeschickt',
+      (tester) async {
+    final fake = _FakeSetup();
+    await tester.pumpWidget(_app(
+      _FakeSource(<Target>[_budisc()]),
+      _MemorySink(),
+      engineStore: _MemoryEngine(),
+      setupRunner: fake,
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('target-setup')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('setup-start')));
+    await tester.pumpAndSettle();
+
+    expect(fake.calls, 0);
+    expect(
+      find.text('Bitte Server, Benutzer und Passwort eingeben.'),
+      findsOneWidget,
+    );
   });
 }

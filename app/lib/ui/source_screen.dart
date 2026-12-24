@@ -232,11 +232,61 @@ class _SourceScreenState extends State<SourceScreen> {
   bool get _canRunBackup =>
       widget.backupRunner != null && widget.engineStore != null;
 
-  /// Echter Lauf: Einstellungen laden, Dialog öffnen, Motor ausführen.
+  /// Ziel der Quelle aus der geladenen Liste – `null`, wenn keins zugeordnet.
+  Target? _targetFor(Source source) {
+    for (final target in _targets) {
+      if (target.id == source.targetId) {
+        return target;
+      }
+    }
+    return null;
+  }
+
+  /// Klartext, warum dieses Ziel nicht taugt – `null` heißt: taugt.
+  static String? _blockReason(Target target) {
+    switch (target.status) {
+      case TargetStatus.readonly:
+        return '${target.displayLabel} ist als Backup-Ziel nicht geeignet '
+            '(Dateisystem ${target.filesystem ?? 'unbekannt'}) – bitte ein '
+            'anderes Ziel wählen.';
+      case TargetStatus.full:
+        return '${target.displayLabel} ist voll – bitte ein anderes Ziel '
+            'wählen.';
+      case TargetStatus.missing:
+        return '${target.displayLabel} ist nicht angeschlossen.';
+      case TargetStatus.error:
+        return '${target.displayLabel} konnte nicht geprüft werden.';
+      case TargetStatus.ok:
+      case TargetStatus.uninitialized:
+        return null;
+    }
+  }
+
+  void _say(String text) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  /// Echter Lauf: Einstellungen laden, Ziel prüfen, Dialog öffnen, Motor starten.
   Future<void> _runBackup(Source source) async {
     final store = widget.engineStore;
     final runner = widget.backupRunner;
     if (store == null || runner == null) {
+      return;
+    }
+    // Ohne zugeordnetes Ziel wird nichts gesichert – nie auf eine Platte raten.
+    final target = _targetFor(source);
+    if (target == null) {
+      _say('Kein Backup-Ziel zugeordnet – bitte bei der Quelle ein Ziel wählen.');
+      return;
+    }
+    final mount = target.mount;
+    if (mount == null || EngineSettings.driveLetterOf(mount).isEmpty) {
+      _say('Das Ziel ${target.displayLabel} meldet kein Laufwerk.');
+      return;
+    }
+    final blocked = _blockReason(target);
+    if (blocked != null) {
+      _say(blocked);
       return;
     }
     final EngineSettings settings;
@@ -246,9 +296,7 @@ class _SourceScreenState extends State<SourceScreen> {
       if (!mounted) {
         return;
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Einstellungen nicht lesbar: $error')),
-      );
+      _say('Einstellungen nicht lesbar: $error');
       return;
     }
     if (!mounted) {
@@ -261,6 +309,7 @@ class _SourceScreenState extends State<SourceScreen> {
         source: source,
         settings: settings,
         runner: runner,
+        mount: mount,
       ),
     );
     if (!mounted || succeeded != true) {
@@ -800,11 +849,15 @@ class _BackupRunDialog extends StatefulWidget {
     required this.source,
     required this.settings,
     required this.runner,
+    required this.mount,
   });
 
   final Source source;
   final EngineSettings settings;
   final BackupRunner runner;
+
+  /// Laufwerk des gewählten Ziels (z. B. `E:\`) – bestimmt den Pfad am Ziel.
+  final String mount;
 
   @override
   State<_BackupRunDialog> createState() => _BackupRunDialogState();
@@ -828,6 +881,7 @@ class _BackupRunDialogState extends State<_BackupRunDialog> {
       outcome = await widget.runner.run(
         sourcePath: widget.source.path,
         settings: widget.settings,
+        mount: widget.mount,
       );
     } catch (error) {
       failure = error.toString();
@@ -848,7 +902,7 @@ class _BackupRunDialogState extends State<_BackupRunDialog> {
     final outcome = _outcome;
     final lines = <String>[
       'Quelle: ${widget.source.path}',
-      'Ziel  : ${widget.settings.remoteTarget}',
+      'Ziel  : ${widget.settings.remoteTargetFor(widget.mount)}',
       if (_failure != null) 'Fehler: $_failure',
       if (outcome != null) ...outcome.lines,
     ];

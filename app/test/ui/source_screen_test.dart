@@ -119,11 +119,11 @@ Source _wslHome() => const Source(
       targetId: null,
     );
 
-Target _budisc() => Target(
+Target _budisc({String mount = r'E:\'}) => Target(
       id: 'budisc',
       label: 'BUDISC (E:)',
       host: 'SOUNDSTATION',
-      mount: r'E:\',
+      mount: mount,
       filesystem: 'NTFS',
       status: TargetStatus.uninitialized,
       checkedAt: DateTime.utc(2026, 12, 23, 16, 9),
@@ -190,13 +190,16 @@ class _FakeRunner implements BackupRunner {
 
   final bool ok;
   int calls = 0;
+  String? lastMount;
 
   @override
   Future<BackupOutcome> run({
     required String sourcePath,
     required EngineSettings settings,
+    required String mount,
   }) async {
     calls++;
+    lastMount = mount;
     if (!ok) {
       return const BackupOutcome(ok: false, error: 'Motor nicht erreichbar');
     }
@@ -517,5 +520,67 @@ void main() {
 
     expect(jobs.calls, 1);
     expect(notified, 0);
+  });
+
+  testWidgets('Sichern nutzt das Laufwerk des zugeordneten Ziels',
+      (tester) async {
+    final runner = _FakeRunner();
+    await _pump(
+      tester,
+      targets: <Target>[_budisc(mount: r'C:\')],
+      engineStore: _FakeSettingsStore(),
+      runner: runner,
+    );
+
+    await tester.tap(find.byKey(const Key('source-backup-k-backup')));
+    await tester.pumpAndSettle();
+
+    expect(runner.lastMount, r'C:\');
+    expect(
+      find.textContaining('aihq01-server-host:/C:/Backup 01'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('ohne zugeordnetes Ziel wird nicht gesichert', (tester) async {
+    final runner = _FakeRunner();
+    await _pump(tester, engineStore: _FakeSettingsStore(), runner: runner);
+
+    await tester.tap(find.byKey(const Key('source-backup-wsl-home')));
+    await tester.pumpAndSettle();
+
+    expect(runner.calls, 0);
+    expect(
+      find.text(
+        'Kein Backup-Ziel zugeordnet – bitte bei der Quelle ein Ziel wählen.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('FAT32-Ziel wird mit Klartext abgelehnt', (tester) async {
+    final runner = _FakeRunner();
+    final readOnly = Target(
+      id: 'budisc',
+      label: '4 TERA T1 (K:)',
+      host: 'SOUNDSTATION',
+      mount: r'K:\',
+      filesystem: 'FAT32',
+      status: TargetStatus.readonly,
+      checkedAt: DateTime.utc(2026, 12, 24),
+    );
+    await _pump(
+      tester,
+      targets: <Target>[readOnly],
+      engineStore: _FakeSettingsStore(),
+      runner: runner,
+    );
+
+    await tester.tap(find.byKey(const Key('source-backup-k-backup')));
+    await tester.pumpAndSettle();
+
+    expect(runner.calls, 0);
+    expect(find.textContaining('nicht geeignet'), findsOneWidget);
+    expect(find.textContaining('FAT32'), findsOneWidget);
   });
 }

@@ -66,6 +66,7 @@ abstract interface class BackupRunner {
   Future<BackupOutcome> run({
     required String sourcePath,
     required EngineSettings settings,
+    required String mount,
   });
 }
 
@@ -81,7 +82,14 @@ class EngineBackupRunner implements BackupRunner {
   Future<BackupOutcome> run({
     required String sourcePath,
     required EngineSettings settings,
+    required String mount,
   }) async {
+    if (EngineSettings.driveLetterOf(mount).isEmpty) {
+      return const BackupOutcome(
+        ok: false,
+        error: 'Das gewählte Ziel meldet kein Laufwerk – nichts gesichert.',
+      );
+    }
     final repoFile = File(
       '${settings.repoPath}${Platform.pathSeparator}repo.json',
     );
@@ -107,7 +115,7 @@ class EngineBackupRunner implements BackupRunner {
       '--tag',
       tagFor(sourcePath),
       '--remote',
-      settings.remoteTarget,
+      settings.remoteTargetFor(mount),
       '--json',
     ]);
     if (result.exitCode != 0) {

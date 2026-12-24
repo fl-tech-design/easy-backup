@@ -37,6 +37,7 @@ echo '{"ok":true,"snapshot":{"id":"2026-12-23T210000","stats":{"files":2,"bytes"
     final outcome = await runner.run(
       sourcePath: '/home/tohan/testdata/Testordner1',
       settings: EngineSettings(repoPath: repoPath, agentPath: 'egal'),
+      mount: r'E:\',
     );
     expect(outcome.ok, isTrue);
     expect(outcome.snapshotId, '2026-12-23T210000');
@@ -55,6 +56,7 @@ exit 3
     final outcome = await runner.run(
       sourcePath: '/home/tohan/testdata/Testordner1',
       settings: EngineSettings(repoPath: repoPath, agentPath: 'egal'),
+      mount: r'E:\',
     );
     expect(outcome.ok, isFalse);
     expect(outcome.error, contains('gesperrt'));

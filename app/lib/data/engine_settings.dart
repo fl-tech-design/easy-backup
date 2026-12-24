@@ -49,7 +49,18 @@ class EngineSettings {
   }
 
   /// Ziel, wie der Motor es erwartet: `host:/E:/Backup 01`.
-  String get remoteTarget => '$host:/E:/$folder';
+  ///
+  /// Die **Platte kommt aus dem gewählten Ziel** (`mount`, z. B. `E:\` oder
+  /// `C:`) – nicht aus einer festen Annahme: die App muss auf jedem Rechner
+  /// mit jedem Laufwerksbuchstaben laufen.
+  String remoteTargetFor(String mount) =>
+      '$host:/${driveLetterOf(mount)}:/$folder';
+
+  /// `E:\` → `E`. Unbekannt/leer → leerer String (der Aufrufer meldet es).
+  static String driveLetterOf(String mount) {
+    final match = RegExp(r'^([A-Za-z]):').firstMatch(mount.trim());
+    return match == null ? '' : match.group(1)!.toUpperCase();
+  }
 
   factory EngineSettings.fromJson(Map<String, dynamic> json) {
     return EngineSettings(

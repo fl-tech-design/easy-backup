@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../data/engine_settings.dart';
+import '../data/engine_setup.dart';
 import '../data/selection_store.dart';
 import '../data/target_source.dart';
 import '../models/target.dart';
@@ -21,6 +22,7 @@ class TargetScreen extends StatefulWidget {
     required this.source,
     required this.selectionSink,
     this.engineStore,
+    this.setupRunner,
   });
 
   final TargetSource source;
@@ -29,6 +31,9 @@ class TargetScreen extends StatefulWidget {
   /// Einstellungen des Motors. Ohne Angabe bleibt der Zielordner-Abschnitt aus
   /// (Mock-Zustand aus Ticket #1).
   final EngineSettingsSink? engineStore;
+
+  /// Assistent für den SSH-Zugang; ohne Angabe `EngineSetupRunner`.
+  final SetupRunner? setupRunner;
 
   @override
   State<TargetScreen> createState() => _TargetScreenState();
@@ -98,9 +103,33 @@ class _TargetScreenState extends State<TargetScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Backup-Ziel wählen'),
+        actions: <Widget>[
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: TextButton.icon(
+              key: const Key('target-setup'),
+              onPressed: _openSetup,
+              icon: const Icon(Icons.vpn_key),
+              label: const Text('Server einrichten'),
+            ),
+          ),
+        ],
       ),
       body: _buildBody(),
     );
+  }
+
+  /// Öffnet den Assistenten für den Server-Zugang und lädt danach neu.
+  Future<void> _openSetup() async {
+    final runner = widget.setupRunner ?? EngineSetupRunner();
+    final done = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => _SetupDialog(runner: runner),
+    );
+    if (done == true && mounted) {
+      await _load();
+    }
   }
 
   Widget _buildBody() {
@@ -402,12 +431,11 @@ class _EmptyView extends StatelessWidget {
   }
 }
 
-/// Einstellungen des Ziels: Rechner und Zielordner (Ticket #5, GUI 0.10.0).
+/// Einstellungen des Ziels: der **Backup-Name** (Ordner auf dem Laufwerk).
 ///
-/// Hier wird der Ordner festgelegt, den die Sicherung auf dem Backup-Laufwerk
-/// anlegt (z. B. „Backup 01"). Die Werte liegen in `engine.json` und werden
-/// beim Sichern und beim Ziel-Scan gelesen – der Ordner entsteht beim ersten
-/// Lauf.
+/// Alltagssprache statt Technik (GUI 0.11.0): kein „Rechner (SSH-Ziel)" mehr –
+/// der Server steht fest in `engine.json`. Die **Platte** kommt aus dem oben
+/// gewählten Ziel, nicht aus einer festen Annahme.
 ///
 /// **Speichert automatisch** (wie Quellen-Zuordnung und Zielauswahl): kein
 /// „Merken"-Knopf, 600 ms nach der letzten Eingabe wird geschrieben und
@@ -425,8 +453,8 @@ class _EngineSettingsCard extends StatefulWidget {
 }
 
 class _EngineSettingsCardState extends State<_EngineSettingsCard> {
-  final TextEditingController _host = TextEditingController();
   final TextEditingController _folder = TextEditingController();
+  EngineSettings _loaded = const EngineSettings();
   Timer? _debounce;
   bool _dirty = false;
   bool _loading = true;
@@ -443,10 +471,9 @@ class _EngineSettingsCardState extends State<_EngineSettingsCard> {
   void dispose() {
     _debounce?.cancel();
     if (_dirty) {
-      // Letzte Eingabe nicht verlieren: vor dem Freigeben der Felder sichern.
+      // Letzte Eingabe nicht verlieren: vor dem Freigeben des Feldes sichern.
       _save();
     }
-    _host.dispose();
     _folder.dispose();
     super.dispose();
   }
@@ -458,7 +485,7 @@ class _EngineSettingsCardState extends State<_EngineSettingsCard> {
         return;
       }
       setState(() {
-        _host.text = settings.host;
+        _loaded = settings;
         _folder.text = settings.folder;
         _loading = false;
         _error = null;
@@ -482,27 +509,29 @@ class _EngineSettingsCardState extends State<_EngineSettingsCard> {
 
   Future<void> _save() async {
     _debounce?.cancel();
-    final host = _host.text.trim().isEmpty
-        ? EngineSettings.defaultHost
-        : _host.text.trim();
     final folder = _folder.text.trim().isEmpty
         ? EngineSettings.defaultFolder
         : _folder.text.trim();
     if (folder.contains('/') || folder.contains('\\')) {
       _dirty = false;
       if (mounted) {
-        setState(() => _note = 'Der Zielordner ist ein einzelner Name, keine Pfadangabe.');
+        setState(
+          () => _note = 'Bitte nur einen Namen eingeben, keinen Pfad '
+              '(z. B. „Backup 01").',
+        );
       }
       return;
     }
-    final settings = EngineSettings(host: host, folder: folder);
+    // Host und Pfade bleiben, wie sie geladen wurden – nur der Name ändert sich.
+    final settings = _loaded.copyWith(folder: folder);
+    _loaded = settings;
     _dirty = false;
     try {
       await widget.store.save(settings);
       if (!mounted) {
         return;
       }
-      setState(() => _note = 'Gespeichert: ${settings.remoteTarget}');
+      setState(() => _note = 'Gespeichert: Backup-Name „${settings.folder}"');
       widget.onSaved?.call();
     } catch (error) {
       if (!mounted) {
@@ -523,11 +552,11 @@ class _EngineSettingsCardState extends State<_EngineSettingsCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text('Zielordner auf dem Backup-Laufwerk',
-                style: theme.textTheme.titleMedium),
+            Text('Backup-Ordner', style: theme.textTheme.titleMedium),
             const SizedBox(height: 4),
             Text(
-              'Der Ordner wird beim ersten Sichern auf dem Ziel angelegt '
+              'So heißt der Ordner auf dem Laufwerk, in dem deine Backups '
+              'liegen. Er wird beim ersten Sichern automatisch angelegt '
               '(Vorgabe: „${EngineSettings.defaultFolder}"). '
               'Änderungen werden automatisch gespeichert.',
               style: theme.textTheme.bodySmall,
@@ -539,34 +568,15 @@ class _EngineSettingsCardState extends State<_EngineSettingsCard> {
                 child: LinearProgressIndicator(key: Key('engine-settings-loading')),
               )
             else
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: TextField(
-                      key: const Key('engine-host-field'),
-                      controller: _host,
-                      onChanged: (_) => _onChanged(),
-                      decoration: const InputDecoration(
-                        labelText: 'Rechner (SSH-Ziel)',
-                        border: OutlineInputBorder(),
-                        isDense: true,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: TextField(
-                      key: const Key('engine-folder-field'),
-                      controller: _folder,
-                      onChanged: (_) => _onChanged(),
-                      decoration: const InputDecoration(
-                        labelText: 'Zielordner',
-                        border: OutlineInputBorder(),
-                        isDense: true,
-                      ),
-                    ),
-                  ),
-                ],
+              TextField(
+                key: const Key('engine-folder-field'),
+                controller: _folder,
+                onChanged: (_) => _onChanged(),
+                decoration: const InputDecoration(
+                  labelText: 'Backup-Name',
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
               ),
             if (_note != null) ...<Widget>[
               const SizedBox(height: 12),
@@ -587,6 +597,190 @@ class _EngineSettingsCardState extends State<_EngineSettingsCard> {
           ],
         ),
       ),
+    );
+  }
+}
+
+
+/// Assistent „Server einrichten" (Motor 0.6.0, Befehl `setup`).
+///
+/// Fragt Server, Benutzer und **einmalig** das Passwort ab. Der Motor erzeugt
+/// den Schlüssel, hinterlegt ihn am Ziel und schreibt `~/.ssh/config`; das
+/// Passwort wird nicht gespeichert.
+class _SetupDialog extends StatefulWidget {
+  const _SetupDialog({required this.runner});
+
+  final SetupRunner runner;
+
+  @override
+  State<_SetupDialog> createState() => _SetupDialogState();
+}
+
+class _SetupDialogState extends State<_SetupDialog> {
+  final TextEditingController _host = TextEditingController();
+  final TextEditingController _user = TextEditingController();
+  final TextEditingController _password = TextEditingController();
+  bool _running = false;
+  SetupOutcome? _outcome;
+  String? _error;
+
+  @override
+  void dispose() {
+    _host.dispose();
+    _user.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _start() async {
+    final host = _host.text.trim();
+    final user = _user.text.trim();
+    if (host.isEmpty || user.isEmpty || _password.text.isEmpty) {
+      setState(
+        () => _error = 'Bitte Server, Benutzer und Passwort eingeben.',
+      );
+      return;
+    }
+    setState(() {
+      _running = true;
+      _error = null;
+      _outcome = null;
+    });
+    SetupOutcome? outcome;
+    String? failure;
+    try {
+      outcome = await widget.runner.run(
+        host: host,
+        user: user,
+        password: _password.text,
+      );
+    } catch (error) {
+      failure = error.toString();
+    }
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _running = false;
+      _outcome = outcome;
+      _error = failure;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final outcome = _outcome;
+    return AlertDialog(
+      key: const Key('setup-dialog'),
+      title: const Text('Server einrichten'),
+      content: SizedBox(
+        width: 480,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                'Der Assistent erzeugt einen Schlüssel, hinterlegt ihn einmalig '
+                'mit dem Passwort auf dem Server und trägt ihn in '
+                '~/.ssh/config ein. Das Passwort wird nicht gespeichert.',
+                style: theme.textTheme.bodySmall,
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                key: const Key('setup-host'),
+                controller: _host,
+                enabled: !_running,
+                decoration: const InputDecoration(
+                  labelText: 'Server (Name oder IP)',
+                  hintText: 'z. B. 192.168.1.25',
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                key: const Key('setup-user'),
+                controller: _user,
+                enabled: !_running,
+                decoration: const InputDecoration(
+                  labelText: 'Benutzer',
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                key: const Key('setup-password'),
+                controller: _password,
+                enabled: !_running,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: 'Passwort (nur einmalig)',
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
+              ),
+              if (_running) ...<Widget>[
+                const SizedBox(height: 12),
+                const Row(
+                  children: <Widget>[
+                    CircularProgressIndicator(key: Key('setup-running')),
+                    SizedBox(width: 12),
+                    Expanded(child: Text('Verbindung wird eingerichtet …')),
+                  ],
+                ),
+              ],
+              if (_error != null) ...<Widget>[
+                const SizedBox(height: 12),
+                Text(
+                  _error!,
+                  key: const Key('setup-error'),
+                  style: theme.textTheme.bodySmall
+                      ?.copyWith(color: theme.colorScheme.error),
+                ),
+              ],
+              if (outcome != null) ...<Widget>[
+                const SizedBox(height: 12),
+                Text(
+                  outcome.ok
+                      ? 'Fertig – die App nutzt jetzt „${outcome.alias}".'
+                      : 'Das hat nicht geklappt.',
+                  key: const Key('setup-result'),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: outcome.ok ? null : theme.colorScheme.error,
+                  ),
+                ),
+                for (final step in outcome.steps)
+                  Text('· $step', style: theme.textTheme.bodySmall),
+                if (outcome.error != null)
+                  Text(
+                    outcome.error!,
+                    style: theme.textTheme.bodySmall
+                        ?.copyWith(color: theme.colorScheme.error),
+                  ),
+              ],
+            ],
+          ),
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          key: const Key('setup-close'),
+          onPressed: _running
+              ? null
+              : () => Navigator.of(context).pop(_outcome?.ok ?? false),
+          child: Text(outcome?.ok == true ? 'Fertig' : 'Schließen'),
+        ),
+        if (outcome?.ok != true)
+          FilledButton(
+            key: const Key('setup-start'),
+            onPressed: _running ? null : _start,
+            child: const Text('Einrichten'),
+          ),
+      ],
     );
   }
 }
