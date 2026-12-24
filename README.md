@@ -8,7 +8,7 @@ Auto-Backup: gesichert wird, was bewusst ausgelöst wird.
 | | |
 |---|---|
 | Arbeitstitel | **Easy Backup** |
-| Stand | 2026-12-24, 15:20 (Motor **0.6.0** mit `targets` + `setup` (SSH-Assistent), GUI **0.11.0** mit Quellen → Ziele → Änderungen aus dem echten Repo; **`E:` vollformatiert und freigegeben**, #7 CLOSED) |
+| Stand | 2026-12-24, 15:45 (Motor **0.6.0** mit `targets` + `setup` (SSH-Assistent), GUI **0.11.0** mit Quellen → Ziele → Änderungen aus dem echten Repo; **`E:` vollformatiert und freigegeben**, #7 CLOSED) |
 | Remote-Repo | **fl-tech-design/easy-backup** (public, `origin/main`) |
 | Status | Motor 0.6.0: eigenes Chunk-Format + SSH/SFTP mit Delta-Push + Katalog + Datei-Vergleich + Laufwerks-Scan (`targets`) + SSH-Assistent (`setup`), 83 Tests grün · GUI 0.11.0: Quellen → Ziele → Änderungen, alles aus dem echten Repo, Quelle entfernen mit Rückfrage, Ziele vom Ziel-Rechner, Platte aus dem gewaehlten Ziel, Backup-Name speichert automatisch, Server-Assistent · **Tickets und Status nur in GitHub** (`gh issue list -R fl-tech-design/easy-backup --state all`) · Chronologie: `docs/historie.md` · **nächster Schritt: Entscheidungen (D7/D10, Verschlüsselung #20), dann `home_main` vermessen und Repo `E:\Backup 01` neu anlegen** |
 

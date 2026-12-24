@@ -6,6 +6,17 @@ nichts umformuliert. Hier steht die Ticket-Chronologie mit Messwerten und Abnahm
 Tickets selbst leben ausschließlich in GitHub:
 `gh issue list -R fl-tech-design/easy-backup --state all`
 
+- **Abschluss 24.12.2026, 15:45 (keine Code-Änderung, kein Versions-Bump):**
+  Der Nutzer hat die App abgenommen („die App sieht gar nicht schlecht aus",
+  „wir wären hier fertig"). **#22** und **#23** sind mit Kommentar
+  **geschlossen**; **#24** ist angelegt (weiteres Gerät im Heimnetz als
+  Backup-Server testen – die App ist dafür schon gebaut: kein festes Laufwerk,
+  Assistent, ein `host`-Alias in `engine.json`). Bewusst offen und nur notiert:
+  Status-Texte „nur lesbar"/„kein Repository", der deaktivierte
+  „Trockenlauf"-Knopf, der Name „Agent" für den Motor (Verwechslung mit
+  KI-Agent; Umbenennung in „Motor" nicht entschieden). Offene Tickets:
+  #10, #12, #13, #14, #16, #17, #18, #19, #20, #24.
+
 - **SSH-Assistent + Laufwerk aus dem Ziel + Backup-Name (24.12. 15:20, Motor
   0.5.0 → 0.6.0, GUI 0.10.0 → 0.11.0; kein Format-Wechsel; Ticket #23):**
   * **Kein festes `E:` mehr:** `EngineSettings.remoteTarget` (fest `…/E:/…`) ist

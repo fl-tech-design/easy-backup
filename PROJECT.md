@@ -6,7 +6,7 @@
 > Chronologie, Messwerte und Abnahmen: **`docs/historie.md`**.
 > **Pflegeregel:** Diese Datei wird nur bei **technischen** Änderungen aktualisiert
 > (Stand, Versionen, Systeme, Fallstricke, Probleme). Tickets nur als Nummer + Status,
-> Details in GitHub. Stand: **2026-12-24, 15:20**.
+> Details in GitHub. Stand: **2026-12-24, 15:45**.
 
 ## Was ist das
 
@@ -108,8 +108,13 @@ Doku: `docs/architektur.md` · `docs/plan.md` (S0–S6) · `docs/entscheidungen.
   `k-backup`, `k-ai-hq`, `wsl-home`, `…testdata/Testordner1` sind am 24.12.
   entfernt). Eine **fehlende** Datei würde die Mock-Liste zurückholen – leer
   heißt `[]`, nicht löschen.
-- `main == origin/main` (Doku-Stand 24.12. 13:45 noch nicht committet), Arbeitsbaum
-  bis auf die Doku-Änderungen sauber.
+- **Abschluss 24.12.2026 (Nutzer: „die App sieht gar nicht schlecht aus"):**
+  **#22** (Ziele-Scan/Auto-Speichern) und **#23** (Assistent, Laufwerk aus dem
+  Ziel, Backup-Name) sind **CLOSED**; **#24** ist vorgemerkt (weiteres Gerät
+  im Heimnetz als Backup-Server testen – die App ist dafür schon gebaut).
+  Bewusst offen: Status-Texte „nur lesbar"/„kein Repository", der deaktivierte
+  „Trockenlauf"-Knopf, der Name „Agent" für den Motor.
+- `main == origin/main`, Arbeitsbaum sauber.
 
 ## Fallstricke (sonst scheitert es)
 
