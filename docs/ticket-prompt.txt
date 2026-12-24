@@ -16,10 +16,13 @@ Es geht um Ticket #<TICKET-NR=> im gh Repo fl-tech-design/easy-backup (du hast Z
 
 Vor Beginn der Aufgabe:
 
-1. Lies `PROJECT.md` im Repo-Root (Projektgedächtnis: Stand, Entscheidungen, offene Punkte).
-2. Lade anhand von PROJECT.md nur die Dateien/Module, die für das aktuelle Ticket relevant sind.
-3. Hole das angegebene GitHub-Issue: `gh issue view <TICKET-NR> -R fl-tech-design/easy-backup --comments` – prüfe Titel, Beschreibung, Kommentare und Status.
-4. Vergleiche die Anforderungen mit dem tatsächlichen lokalen Projektstand.
+1. Lies `~/system_clive/PROJECT.md` und `~/system_clive/docs/system.md`
+   (Agenten-Zentrale: Werkzeuge `sag`, Systeme/Zugänge, MCPs, Pfade –
+   projektübergreifend, einmal nachschlagen statt suchen).
+2. Lies `PROJECT.md` im Repo-Root (Projektgedächtnis: Stand, Entscheidungen, offene Punkte).
+3. Lade anhand von PROJECT.md nur die Dateien/Module, die für das aktuelle Ticket relevant sind.
+4. Hole das angegebene GitHub-Issue: `gh issue view <TICKET-NR> -R fl-tech-design/easy-backup --comments` – prüfe Titel, Beschreibung, Kommentare und Status.
+5. Vergleiche die Anforderungen mit dem tatsächlichen lokalen Projektstand.
 
 ## Projektfakten Easy Backup (Kurzfassung)
 
