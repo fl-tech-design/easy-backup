@@ -6,7 +6,30 @@ nichts umformuliert. Hier steht die Ticket-Chronologie mit Messwerten und Abnahm
 Tickets selbst leben ausschließlich in GitHub:
 `gh issue list -R fl-tech-design/easy-backup --state all`
 
-- **GUI-Feinschliff Quellen-Screen (24.12. 13:45, GUI 0.8.0 → 0.9.0, Motor
+- **Ziele-Seite auf echte Daten (24.12. 14:10, Motor 0.4.0 → 0.5.0, GUI 0.9.0
+  → 0.10.0; kein Format-Wechsel; Arbeitsauftrag des Nutzers, Ticket noch nicht
+  angelegt):**
+  * **Warum vorher nur E: und L: zu sehen waren:** Die Ziele kamen aus der
+    fest eingebauten Beispieldatei `app/assets/mock/targets.json` (2 Einträge
+    vom 23.12.) – kein Scan, `K:`/`C:` fehlten dort einfach.
+  * **Motor-Befehl `targets`** (`agent/eb_targets.py`): fragt am Ziel per
+    System-SSH `wmic logicaldisk get caption,volumename,filesystem,size,
+    freespace,drivetype /format:csv` ab (nur `DriveType` 3 = lokale Platte),
+    prüft je Laufwerk `cmd /c if exist "<LW>\<Zielordner>\repo.json"`.
+    Status: FAT32/exFAT → `readonly`, 0 frei → `full`, Repo da → `ok`, sonst
+    `uninitialized`. `encrypted` bleibt `null` (keine BitLocker-Abfrage).
+  * **Messung 24.12. (SOUNDSTATION):** C: NTFS 521 GiB frei · **E: BUDISC**
+    NTFS 1,82 TiB frei, kein Repo (`uninitialized`) · K: 4 TERA T1 FAT32
+    `readonly` · L: 4 TERA T2 FAT32 `readonly`.
+  * **GUI:** `EngineTargetSource` ruft `targets --host … --folder … --json`;
+    die Beispieldatei bleibt nur für Tests, der „Mock-Daten"-Hinweis ist weg.
+  * **Zielordner speichert automatisch:** Der Knopf „Zielordner merken" ist
+    entfernt (600 ms nach der Eingabe wird `engine.json` geschrieben, danach
+    werden die Ziele still neu gescannt); Pfadangaben mit `/` oder `\` werden
+    weiter abgelehnt, leere Felder fallen auf die Vorgaben zurück.
+  * **Tests:** Motor 58 → **72** (14 neue in `agent/tests/test_targets.py`),
+    GUI 194 → **200** (3 Auto-Speichern, 3 `EngineTargetSource`).
+
   unverändert 0.4.0, kein Format-Wechsel; Arbeitsauftrag des Nutzers, Ticket
   noch nicht angelegt):**
   * **Navigationsreihenfolge:** links jetzt **Quellen → Ziele → Änderungen**
