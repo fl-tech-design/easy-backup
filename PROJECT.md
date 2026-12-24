@@ -6,7 +6,7 @@
 > Chronologie, Messwerte und Abnahmen: **`docs/historie.md`**.
 > **Pflegeregel:** Diese Datei wird nur bei **technischen** Änderungen aktualisiert
 > (Stand, Versionen, Systeme, Fallstricke, Probleme). Tickets nur als Nummer + Status,
-> Details in GitHub. Stand: **2026-12-24, 15:45**.
+> Details in GitHub. Stand: **2026-12-24, 16:25**.
 
 ## Was ist das
 
@@ -45,8 +45,10 @@ ausgelöst wird. Überblick/Einstieg: `README.md`.
 | `L:` | 4 TERA T2 | FAT32 | 891 GiB | Quelle: `Videos` |
 | `C:` | – | NTFS | 931 GB | System + Audio (Ableton, NI, VST3) |
 
-- **`E:`** ist seit **24.12. 05:14:10 vollformatiert**, leer und **freigegeben**
-  (#7 CLOSED); SMART **5/197/198/199 = 0**, 20 909 h, 29 °C, PredictFailure False.
+- **`E:`** ist seit **24.12. 05:14:10 vollformatiert** (#7 CLOSED); SMART
+  **5/197/198/199 = 0**, 20 909 h, 29 °C, PredictFailure False. Seit **24.12. 16:02**
+  liegt wieder ein Repo darauf: **`E:\Backup 01`** (1 Snapshot `Conan`, 2 Packs,
+  1,1 GB, 1,80 TiB frei).
 - **`K:`/`L:`** liegen auf **einer** Seagate ST4000DM000 (30 741 h): kumuliert
   **6107 UDMA-CRC** (aktuell konstant), `Load_Cycle_Count` 158 721, dazu eine
   **785-GiB-Partition ohne Laufwerksbuchstaben** (`Index 4`, noch nicht eingesehen).
@@ -96,21 +98,23 @@ Doku: `docs/architektur.md` · `docs/plan.md` (S0–S6) · `docs/entscheidungen.
   **„Backup-Name"** statt „Zielordner/SSH-Ziel" (speichert automatisch);
   **Assistent „Server einrichten"** (Motor `setup`: Schlüssel erzeugen, am Ziel
   hinterlegen, `~/.ssh/config`); 209 Tests grün.
-- **`E:` ist frei, aber leer:** das Vollformat vom 24.12. hat `E:\Backup 01` gelöscht
-  → **Repo-Neuaufbau steht aus**. Ein erneutes `format E:` würde das neue Repo löschen.
-- **Staging-Repo** `/home/tohan/easy-backup-repo` (Client) ist unberührt, weiter für
-  Tests nutzbar.
+- **Repo steht wieder (24.12. 16:02):** aktives Repo ist **`~/.config/easy_backup/repo`**
+  (App-Standard) – 2609 Blöcke, 2 Packs, 1 Snapshot `complete`, `verify` OK –
+  per `sftp` nach **`E:\Backup 01`** gepusht (7 Dateien, 1,02 GiB, 5 min).
+  Staging-Repo `/home/tohan/easy-backup-repo` bleibt für Tests.
+- **Quellen (24.12.):** `home_main/Bibliothek` (44 GB, 8113 Dateien) und
+  `home_main/Bilder/Conan` (22 MB, Snapshot `complete`), Ziel `budisc`.
+- **Größtes offenes Problem (#25):** der Lauf über **Bibliothek** bricht nach dem
+  ersten Pack ab (15:47, `packs/0001.pack` = 1 GiB, 2578 Blöcke) – danach kein
+  Snapshot, kein Manifest, keine `jobs.jsonl`-Zeile. Die 2578 Blöcke hängen an
+  keinem Snapshot (Waisen, schon mit nach `E:` gepusht). Der Motor schreibt bei
+  Fehler keinen `failed`-Snapshot, die Ursache ist daher offen. Über `/mnt/d` (9p)
+  läuft es ~1 GiB je 6 min.
 - **Altlasten entfernt (24.12.):** Task `FormatE_Voll` und `C:\Users\hansp\format-e.bat`
   sind gelöscht; dokumentiert in `/home/tohan/backups/soundstation-aenderungen.md`.
-- **Größtes offenes Problem:** der Vollformat-Hänger vom 23.12. (5,4 %) hat sich am
-  24.12. **nicht** wiederholt – Ursache ungeklärt.
-- **Quellenliste ist leer:** `sources.json` = `[]` (die Test-/Beispielquellen
-  `k-backup`, `k-ai-hq`, `wsl-home`, `…testdata/Testordner1` sind am 24.12.
-  entfernt). Eine **fehlende** Datei würde die Mock-Liste zurückholen – leer
-  heißt `[]`, nicht löschen.
 - **Abschluss 24.12.2026 (Nutzer: „die App sieht gar nicht schlecht aus"):**
   **#22** (Ziele-Scan/Auto-Speichern) und **#23** (Assistent, Laufwerk aus dem
-  Ziel, Backup-Name) sind **CLOSED**; **#24** ist vorgemerkt (weiteres Gerät
+  Ziel, Backup-Name) sind **CLOSED**; **#34** ist vorgemerkt (weiteres Gerät
   im Heimnetz als Backup-Server testen – die App ist dafür schon gebaut).
   Bewusst offen: Status-Texte „nur lesbar"/„kein Repository", der deaktivierte
   „Trockenlauf"-Knopf, der Name „Agent" für den Motor.
@@ -137,24 +141,19 @@ Doku: `docs/architektur.md` · `docs/plan.md` (S0–S6) · `docs/entscheidungen.
 
 **D7** Umfang der Quellen · **D9** Retention · **D10** was nicht gesichert wird ·
 **Frage 4 aus #8** (Mobilgeräte) · **Verschlüsselung** (`enc: none` reserviert,
-Ticket #20). Entschieden: **D1–D6, D8, D11** – Details in `docs/entscheidungen.md`.
+Ticket #32). Entschieden: **D1–D6, D8, D11** – Details in `docs/entscheidungen.md`.
 
-## Nächste Schritte
+## Nächste Schritte (Reihenfolge = Ticketnummer, 24.12. neu geordnet)
 
-1. **Entscheidungen vor dem ersten großen Lauf:** **D7/D10** (Umfang und
-   Ausnahmen von `home_main`, siehe `.rsync_exclude_backup`) und
-   **Verschlüsselung (#20)** – `enc: none`, und `.ssh/`, `.gnupg/`, `.pki/`
-   stehen in der Quelle.
-2. **#18** `home_main` vom `D:` (`/mnt/d/home_main`) vermessen (Größe,
-   Dateizahl, `diff`-Trockenlauf) – das ist zugleich Schritt 1 von **#10**.
-3. **Repo `E:\Backup 01` neu anlegen** und den ersten echten Snapshot schreiben
-   (Motor 0.4.0; `E:` ist freigegeben) – Folgearbeit aus #5, kein eigenes Issue.
-4. **#12** Restore vom Ziel beweisen · **#10** Kompressionsquote messen.
-5. Unabhängig von `E:` baubar: **#16** Bild-Vergleich · **#17** `--include` +
-   Vorschau vor dem Sichern (Test auf dem Staging-Repo) · **#13**
-   Manifest-Inhalt als Block · **#14** Konzept 3D-Vergleich.
-6. **#19** Offline-Kopie (braucht Home-Station-Infos + D9) · **D11-Sync-Code**
-   (Drei-Wege-Vergleich + Konfliktkopie) – Ticket noch nicht angelegt.
+1. **#25** Bibliothek-Abbruch nach 1 GiB: Ursache finden (stderr mitschneiden),
+   beheben, Waisen aufräumen.
+2. **#26** `home_main` auf `E:` sichern (erster großer Lauf; mehrere Stunden).
+3. **#27** Restore vom Ziel beweisen · **#28** Kompressionsquote messen.
+4. **#29** Vorschau/Datamanager · **#30** Bildvergleich · **#31** Manifest als Block.
+5. **#32** Verschlüsselungskonzept · **#33** Offline-Kopie · **#34** zweites Gerät.
+6. **#35** Konzept 3D-Vergleich · **D11-Sync-Code** (Drei-Wege-Vergleich +
+   Konfliktkopie) – Ticket noch nicht angelegt · **D7/D10** (Umfang/Ausnahmen von
+   `home_main`, `.rsync_exclude_backup`) vor dem großen Lauf klären.
 
 ## Tickets
 
@@ -162,6 +161,11 @@ Tickets, Status und Diskussion stehen **ausschließlich in GitHub**:
 `gh issue list -R fl-tech-design/easy-backup --state all` ·
 `gh issue view <nr> -R fl-tech-design/easy-backup --comments`.
 Hier stehen **keine** Tickettexte und keine Backlog-Tabelle.
+
+**Reihenfolge = Abarbeitungsreihenfolge:** die **tiefste offene Nummer** ist das
+nächste Ticket (**#25 → #35**, Stand 24.12.2026). Am 24.12. wurden die alten
+Issues (#10, #12–#14, #16–#20, #24) mit Verweis geschlossen und durch kurze,
+neu nummerierte ersetzt; die Langfassungen bleiben dort lesbar.
 
 ## Arbeitsregeln
 
@@ -193,8 +197,10 @@ flutter build linux --debug
 pkill -f 'bundle/app'      # beenden
 ```
 
-- **Echter Lauf:** `python3 agent/main.py backup --repo /home/tohan/easy-backup-repo
+- **Echter Lauf:** `python3 agent/main.py backup --repo ~/.config/easy_backup/repo
   --source <quelle> --tag <tag> --remote 'aihq01-server-host:/E:/Backup 01'`, danach `verify`.
+  (Das **aktive** Repo der App ist `~/.config/easy_backup/repo`; `/home/tohan/easy-backup-repo`
+  ist nur noch das Staging-Repo für Tests.)
 - **Daten der App** (`~/.config/easy_backup/`, Windows `%APPDATA%\easy_backup\`):
   `selection.json` (Ziel) · `sources.json` (Quellen + Zuordnung) · `settings.json`
   (dunkel/hell) · `engine.json` (Rechner, Zielordner, Repo-Pfad, Motor-Pfad).

@@ -6,6 +6,35 @@ nichts umformuliert. Hier steht die Ticket-Chronologie mit Messwerten und Abnahm
 Tickets selbst leben ausschließlich in GitHub:
 `gh issue list -R fl-tech-design/easy-backup --state all`
 
+- **Ticket-Neuordnung + Befund „Bibliothek bricht nach 1 GiB ab" (24.12.2026,
+  16:25; keine Code-Änderung, kein Versions-Bump):**
+  * **Befund (read-only aus Repo, Log und Ziel):** aktives Repo ist
+    **`~/.config/easy_backup/repo`** (nicht das Staging-Repo). `repo.json` 15:41:41
+    angelegt (Motor 0.6.0) · **15:47:28** `packs/0001.pack` =
+    1 073 905 570 B / **2578 Blöcke** (Pack voll bei 1 GiB) → **Abbruch**: kein
+    Snapshot, kein Manifest, keine `jobs.jsonl`-Zeile für Bibliothek · **15:57:59**
+    Conan **erfolgreich** (25 Dateien, 21 MiB, 31 neue Blöcke, 1,08 s, `complete`)
+    · **16:02:51** Push: 7 Dateien, **1 096 497 878 B in ~5 min** – davon 1,02 GiB
+    der **Waisen-Pack** aus dem abgebrochenen Lauf.
+  * `verify` lokal: **2609 Blöcke, 2 Packs, 1 Snapshot · OK**; die 2578 Blöcke
+    hängen an keinem Snapshot. Ziel `E:\Backup 01` hat dieselben Dateien
+    (`repo.json`, `packs/0001.pack`, `packs/0002.pack`, 1 Snapshot, 1 Manifest,
+    `logs/jobs.jsonl`). Kein OOM, kein Timeout in `backup_runner.dart`; der Motor
+    schreibt bei Fehler **keinen** `failed`-Snapshot → Ursache noch offen.
+  * **Quellen:** `/mnt/d/home_main/Bibliothek` = **44 005 896 192 B / 8113 Dateien**,
+    `/mnt/d/home_main/Bilder/Conan` = 22 073 344 B · Tempo über `/mnt/d` (9p)
+    ≈ **1 GiB je 6 min**.
+  * **Klartext-Frage des Nutzers beantwortet:** im Repo liegen **keine** Dateien
+    im Ordnerbaum – 1-MiB-Blöcke, SHA-256-adressiert, `zlib`, in Packs (max. 1 GiB);
+    Namen/Pfade nur im Manifest-JSON; Herausholen nur über `restore`/GUI;
+    `enc: none`.
+  * **Tickets neu geordnet (Nutzerentscheidung, Nummer = Reihenfolge):**
+    #25 Abbruch nach 1 GiB · #26 home_main auf `E:` · #27 Restore vom Ziel ·
+    #28 Kompression/Transport · #29 Vorschau/Datamanager · #30 Bildvergleich ·
+    #31 Manifest als Block · #32 Verschlüsselungskonzept · #33 Offline-Kopie ·
+    #34 zweites Gerät/Spiegel · #35 3D-Konzept. **Geschlossen mit Verweis:**
+    #10→#28, #12→#27, #13→#31, #14→#35, #16→#30, #17→#29, #18→#26,
+    #19→#33+#34, #20→#32, #24→#34. Offen sind nur noch **#25–#35**.
 - **Abschluss 24.12.2026, 15:45 (keine Code-Änderung, kein Versions-Bump):**
   Der Nutzer hat die App abgenommen („die App sieht gar nicht schlecht aus",
   „wir wären hier fertig"). **#22** und **#23** sind mit Kommentar
