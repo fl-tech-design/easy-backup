@@ -7,8 +7,7 @@ Tickets selbst leben ausschließlich in GitHub:
 `gh issue list -R fl-tech-design/easy-backup --state all`
 
 - **SSH-Assistent + Laufwerk aus dem Ziel + Backup-Name (24.12. 15:20, Motor
-  0.5.0 → 0.6.0, GUI 0.10.0 → 0.11.0; kein Format-Wechsel; Arbeitsauftrag,
-  Ticket noch nicht angelegt):**
+  0.5.0 → 0.6.0, GUI 0.10.0 → 0.11.0; kein Format-Wechsel; Ticket #23):**
   * **Kein festes `E:` mehr:** `EngineSettings.remoteTarget` (fest `…/E:/…`) ist
     durch `remoteTargetFor(mount)` ersetzt; die Platte kommt aus dem der Quelle
     zugeordneten Ziel. Beim Sichern wird das Ziel geprüft: kein Ziel, FAT32
