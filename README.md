@@ -8,16 +8,17 @@ Auto-Backup: gesichert wird, was bewusst ausgelöst wird.
 | | |
 |---|---|
 | Arbeitstitel | **Easy Backup** |
-| Stand | 2026-12-23, 23:50 (Motor **0.4.0** mit `catalog` + `diff-file`, GUI **0.8.0** mit Status, Änderungen und Datei-Vergleich aus dem echten Repo) |
+| Stand | 2026-12-24, 11:30 (Motor **0.4.0** mit `catalog` + `diff-file`, GUI **0.8.0** mit Status, Änderungen und Datei-Vergleich aus dem echten Repo; **`E:` vollformatiert und freigegeben**, #7 CLOSED) |
 | Remote-Repo | **fl-tech-design/easy-backup** (public, `origin/main`) |
-| Status | Motor 0.4.0: eigenes Chunk-Format + SSH/SFTP mit Delta-Push + Katalog + Datei-Vergleich, 58 Tests grün · GUI 0.8.0: Ziel → Quellen → Änderungen, alles aus dem echten Repo · Issues #1–#6, #8, #9 CLOSED · offen: #7 (Harddisk nach Vollformat), #10 (Durchsatz-Messung), #11/#15 (Abnahme), #12–#14 |
+| Status | Motor 0.4.0: eigenes Chunk-Format + SSH/SFTP mit Delta-Push + Katalog + Datei-Vergleich, 58 Tests grün · GUI 0.8.0: Ziel → Quellen → Änderungen, alles aus dem echten Repo · Issues #1–#9, #15 CLOSED · offen: #10 (Durchsatz-Messung), #11/#15 (Abnahme), #12–#14, #16, #17 · **nächster Schritt: Repo `E:\Backup 01` neu anlegen** |
 
 ## Warum ein eigenes Projekt
 
 - Die VM `Xebian1_02` fällt weg (CPU zu schwach, Ressourcenverschwendung).
 - Die alten Backup-Platten `K:` / `L:` sind **FAT32** → 4-GB-Grenze pro Datei,
   keine Rechte, keine langen Pfade.
-- Zielvolume `E:` (`BUDISC`, **NTFS**, 1,82 TiB frei) ist seit 23.12.2026 nutzbar.
+- Zielvolume `E:` (`BUDISC`, **NTFS**, 1,82 TiB frei) ist seit **24.12.2026
+  vollformatiert, leer und freigegeben** (Ticket #7; vorher nur Quickformat vom 23.12.).
 - Frühere Automatik-Tools (AirSync u. a.) haben sich im Alltag nicht bewährt –
   gewünscht ist ein nachvollziehbares, punktuelles Vorgehen.
 
@@ -59,8 +60,8 @@ entschieden: **Flutter, keine Web-GUI**. Der Motor entsteht in `agent/`
 
 ## Nächste Schritte
 
-1. Motor bauen (`agent/`, Etappe 1 nach `docs/format.md`), Repo auf `E:` +
-   erstes Backup (#5), sobald die Platte freigegeben ist (#7).
+1. **Repo auf `E:` neu aufbauen** – `E:\Backup 01` wurde durch das Vollformat
+   am 24.12. gelöscht; Motor 0.4.0 steht, Platte ist freigegeben (#7 CLOSED).
 2. Quellen (#3) und Änderungen (#4) in der App – mit Mock-Daten.
 3. Sync mehrerer Geräte – **Konzept liegt vor** (D11 entschieden, #8), der Code
    fehlt noch; grafische Diff-Ansicht im GUI (#6, fertig in 0.6.0).

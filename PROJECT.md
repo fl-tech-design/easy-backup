@@ -3,7 +3,13 @@
 > **Einstiegspunkt für neue Chats.** Der Agent hält diese Datei bei jeder
 > Änderung aktuell (Stand, Versionen, Probleme, Issues). Wer hier neu einsteigt:
 > erst diese Datei lesen, dann loslegen – der Rest des Repos muss nur bei Bedarf
-> nachgeschaut werden. Stand: 2026-12-23, 23:50 (**Ticket #15: Datei-Vergleich
+> nachgeschaut werden. Stand: **2026-12-24, 11:30** – **Ticket #7 abgeschlossen:**
+> Der Vollformat-Lauf von `E:` ist am 24.12. zwischen 00:1x und **05:14:10**
+> vollständig durchgelaufen (kein Hänger, keine Disk-Fehler, SMART 5/197/198/199
+> = 0); `E:` ist **NTFS/BUDISC, leer, 1,82 TiB frei** und damit **freigegeben**.
+> Die Format-Altlasten auf SOUNDSTATION (`FormatE_Voll`, `format-e.bat`) sind
+> **gelöscht**. Nächster Schritt: **Repo `E:\Backup 01` neu anlegen**. Davor
+> **Ticket #15: Datei-Vergleich
 > auf echten Daten** – Motor **0.4.0** mit `diff-file` (`docs/api.md`-konform,
 > `difflib`, 200-Zeilen-Grenze), GUI **0.8.0** holt den Klick-Vergleich vom
 > Motor statt aus dem Mock; davor **Ticket #11 Schritte 1–3:** `catalog`-Befehl
@@ -70,8 +76,10 @@ Windows-Dienste. Gesichert wird nur, was ausgelöst wird.
   kumuliert **6107 UDMA-CRC-Fehler** (aktuell konstant), `Load_Cycle_Count` 158 721,
   zusätzlich eine **785-GiB-Partition ohne Laufwerksbuchstaben** (`Index 4`,
   evtl. alte Backups – noch nicht eingesehen).
-- WD Red (E:): 20 888 h, SMART **5 = 0, 197 = 0, 198 = 0, 199 = 0**, 31–35 °C.
-  Der ursprüngliche Pending-Sektor ist nach dem Schreiben über die Fläche weg.
+- WD Red (E:): **20 909 h** (24.12.), SMART **5 = 0, 197 = 0, 198 = 0, 199 = 0**,
+  29 °C, PredictFailure False. Der ursprüngliche Pending-Sektor ist nach dem
+  Schreiben über die Fläche weg; der Vollformat-Lauf am 24.12. brachte keine
+  neuen Fehler.
 
 ## Architektur (D5 entschieden – D6 offen)
 
@@ -92,6 +100,36 @@ Mock-Daten).
 
 ## Aktueller Stand
 
+- **Ticket #7 „Harddisk `E:` nach dem Vollformat prüfen und freigeben" –
+  abgeschlossen 2026-12-24 (nur Doku/Abnahme, kein Code, kein Versions-Bump,
+  kein Repo-Format-Wechsel, `docs/plan.md` + `README.md` nachgezogen):**
+  * **Vollformat erfolgreich:** Der um 00:00 geplante Task formtierte nicht
+    (siehe Nachtrag unten); der Nutzer startete die Vollformatierung **manuell**
+    – sie lief diesmal **komplett durch** und endete **24.12. 05:14:10**
+    (Ntfs-Ereignis **Id 98**: „Volume „E:\" … ist fehlerfrei. Es ist keine
+    Aktion erforderlich."). Dauer ≈ 5 h ⇒ **Vollformat**, kein Quickformat.
+  * **Belege (11:2x gemessen):** `fsutil` → Volumename **BUDISC**, **NTFS**,
+    Lese-/Schreibzugriff; **Volumeseriennummer 0x50398DA5** (vorher
+    `F887-7509` ⇒ Volume neu erstellt); `wmic logicaldisk` → Size
+    2 000 397 791 232 B, **frei 2 000 227 913 728 B (1,82 TiB)**; `dir E:\` →
+    leer (altes `E:\Backup 01` ist weg, erwartet); kein `format`-Prozess in
+    `tasklist`; Disk-Aktivität `2 E:` = 0 B/s.
+  * **Eventlog** (System, ab 24.12. 00:00, Ids 7/51/153/129/157/98): **nur**
+    das Id-98-Ereignis ⇒ **keine Sektor-/Disk-Fehler**.
+  * **SMART:** WD20EFRX (E:) **5 = 0, 197 = 0, 198 = 0, 199 = 0**,
+    PredictFailure **False**, 20 909 h, 29 °C · ST4000DM000 (K:/L:)
+    **199 = 6107 konstant**, 5/197/198 = 0 · Samsung SSD 850 EVO (C:) 5 = 0,
+    199 = 0, PredictFailure False.
+  * **Altlasten auf SOUNDSTATION entfernt (24.12. 11:25):** Aufgabe
+    `FormatE_Voll` **gelöscht** (`schtasks /delete /f`; Abfrage danach →
+    „Das System kann die angegebene Datei nicht finden") und
+    `C:\Users\hansp\format-e.bat` (672 B) **gelöscht** (`dir` → „Datei nicht
+    gefunden"). Kein offenes Batch-Fenster (nur Session-0-`cmd.exe` der
+    Dienste). **Nicht** angefasst: Eventlog-Einträge (bleiben als Nachweis).
+    Dokumentiert mit Rückbaubefehl (Skriptinhalt 1:1) in
+    `/home/tohan/backups/soundstation-aenderungen.md`.
+  * **Fazit:** Der Hänger vom 23.12. (5,4 %) hat sich beim zweiten Lauf **nicht
+    wiederholt**; die Ursache bleibt ungeklärt, ist aber nicht reproduzierbar.
 - **Vorgemerkt, noch kein Code – Ticket #17 „Vorschau vor dem Sichern"
   (GitHub-Stil, Wunsch 24.12.):** Vor dem Lauf zeigt die App die Änderungen
   (neu/geändert/gelöscht), man hakt Dateien an (oder alle) und bestätigt mit
@@ -439,19 +477,25 @@ Mock-Daten).
   `k-backup` – `truncated: true`, und `k-ai-hq`) und **`diff_files.json`**
   (7 Datei-Vergleiche, Suche über `path`) – alle im Aufbau identisch zu den
   Live-Antworten aus `docs/api.md`. Es fehlt nur noch `health.json`.
-- `agent/` ist weiterhin nicht angelegt und erst nach D5/D6 nötig.
 - **Remote existiert**: `origin` = `fl-tech-design/easy-backup`, **public**.
-- **Repository liegt auf `E:`** – `E:\Backup 01` mit `repo.json` (format 1,
-  Motor 0.1.0), `packs/0001.pack`, `index/index.db`, `snapshots/`, `manifests/`,
-  `logs/jobs.jsonl`. Staging-Repo des Clients: `/home/tohan/easy-backup-repo`.
-- **Hinweis 24.12. 00:00:** Der geplante Vollformat-Lauf löscht `E:` samt
-  `E:\Backup 01` – gewollt, danach wird neu gesichert.
+- **Auf `E:` liegt derzeit KEIN Repository** – der Vollformat-Lauf am 24.12. hat
+  `E:\Backup 01` (vom 23.12., Motor 0.1.0) gelöscht; `E:` ist leer (NTFS, BUDISC,
+  1,82 TiB frei). Staging-Repo des Clients: `/home/tohan/easy-backup-repo`
+  (unberührt, weiter für Tests nutzbar).
+- **Hinweis (erledigt 24.12. 05:14):** Der Vollformat-Lauf hat `E:` samt
+  `E:\Backup 01` gelöscht – gewollt. Die **Neuanlage des Repos steht noch aus**.
 
-- **Für 24.12. 00:00 ist ein Vollformat von `E:` eingeplant**
+- **Vollformat-Verlauf (24.12.):** Der Task `FormatE_Voll`
+  (`C:\Users\hansp\format-e.bat`) ist **gelöscht** – es gibt auf SOUNDSTATION
+  keine Format-Automatik mehr. Der zweite, manuell gestartete Lauf lief
+  vollständig durch (siehe Ticket #7 oben).
+
+- **Vollformat-Planung für 24.12. 00:00 (erledigt, Verlauf):** geplant war
   (Task `FormatE_Voll`, `C:\Users\hansp\format-e.bat`). Am 23.12. 17:09
   verifiziert: „Bereit", aktiviert, **nur interaktiv**, `hansp` an der Konsole
   angemeldet, Standby aus → **Repo-Init erst danach**, sonst löscht das
-  Format das Repo.
+  Format das Repo. **Am 24.12. abgeschlossen: `E:` ist leer, Task und Skript
+  sind entfernt.**
 - **Nachtrag 24.12. 00:1x – erster Task-Lauf brachte nichts, manuell gestartet:**
   Der Task startete um 00:00 (Status „Wird ausgeführt", Ergebnis `267009` =
   läuft), aber **`E:` schrieb 0 B/s / 0 % DiskTime** (zweimal im Abstand von
@@ -470,6 +514,13 @@ Mock-Daten).
     3–8 h). **Nicht abbrechen**, Rechner nicht schlafen legen.
   * Solange formatiert wird, ist `E:` für Repo/Zugriffe gesperrt – kein Backup,
     kein `repo.json` dort. Danach **#7** (prüfen/freigeben), dann Repo neu.
+  * **Ergebnis (24.12. 05:14:10):** Die manuelle Vollformatierung lief
+    **vollständig durch** – kein Hänger. Belege, SMART-Werte und das Entfernen
+    der Altlasten (Task `FormatE_Voll`, `format-e.bat`) stehen oben bei
+    **Ticket #7** und in `/home/tohan/backups/soundstation-aenderungen.md`.
+    `E:` ist **leer und freigegeben** – der Repo-Neuaufbau (`E:\Backup 01`) ist
+    damit frei. **Achtung:** `format-e.bat` existiert nicht mehr; ein erneutes
+    `format E:` würde das neue Repo löschen.
 - Offen (Nummern = Fragen in `docs/entscheidungen.md`): **D7** (Umfang der
   Quellen), **D9** (Retention), **D10** (was nicht gesichert wird) sowie
   **Frage 4 aus #8** (Mobilgeräte – holen oder auch schreiben?). Entschieden:
@@ -523,7 +574,9 @@ Ziel), #13 (Manifest als Block), #14 (3D-Konzept), #10 (Durchsatz/Delta-Push).
    /fs:ntfs /v:BUDISC /p:1 /x`) hat um 00:00 **nicht** formatiert (0 B/s, kein
    `format`-Prozess, Fenster blieb bei `pause`); Task-Ergebnis 0 ist wegen
    `pause` wertlos. Der Nutzer hat die Formatierung **manuell ohne
-   Schnellformat** gestartet – läuft mit **137 MB/s / 90 % DiskTime** (≈ 4 h).
+   Schnellformat** gestartet – **am 24.12. um 05:14:10 ohne Fehler
+   abgeschlossen** (≈ 5 h, keine Disk-Fehler, SMART unverändert gut). Der Task
+   `FormatE_Voll` und `C:\Users\hansp\format-e.bat` sind am 24.12. **gelöscht**.
 2. **Seagate ST4000DM000:** 6107 UDMA-CRC (kumuliert, seit der Hardware-Prüfung
    konstant), Rohwert Attribut 1 steigt bei Zugriffen. Strom wurde auf den
    zweiten Netzteil-Kanal umgelegt, Stecker kontrolliert. Beobachten.
@@ -558,16 +611,20 @@ Ziel), #13 (Manifest als Block), #14 (3D-Konzept), #10 (Durchsatz/Delta-Push).
 - Versionierung je Arbeitsschritt dem Umfang anpassen und bestätigen lassen.
 - Dieses `PROJECT.md` nach relevanten Änderungen aktualisieren.
 
-## Übergabe an den nächsten Chat (Stand 23.12., 23:59)
+## Übergabe an den nächsten Chat (Stand 24.12., 11:30)
 
 **Zustand:** Motor **0.4.0** steht (`agent/`, 58 Tests grün, nur
 Standardbibliothek, 3.9 + 3.12) mit **`catalog`** und **`diff-file`** für die
 GUI, Transport ist **SSH/SFTP** (D6 entschieden) mit **Delta-Push** (#10
-Schritt 3), `E:\Backup 01` enthält ein echtes Repo mit Snapshot des
-`Testordner1`. GUI **0.8.0** mit aktivem „Sichern", echten Repo-Daten (#11) und
+Schritt 3). GUI **0.8.0** mit aktivem „Sichern", echten Repo-Daten (#11) und
 echtem Datei-Vergleich auf Klick (#15).
-`main` == `origin/main`; **Ticket #15 ist committet und abgenommen**, #16
-(Bild-Vergleich) ist der naechste offene Punkt.
+**Wichtig seit 24.12.:** `E:` wurde **vollformatiert** (#7 abgeschlossen) –
+`E:\Backup 01` vom 23.12. existiert **nicht mehr**, `E:` ist **leer** (1,82 TiB
+frei, NTFS/BUDISC). Das **Staging-Repo `/home/tohan/easy-backup-repo`** auf dem
+Client ist unberührt und weiter für Tests nutzbar.
+`main` == `origin/main`; **#7 und #15 sind abgeschlossen und geschlossen**, der
+nächste sachliche Schritt ist der **Neuaufbau von `E:\Backup 01`** (Motor 0.4.0),
+danach #16 (Bild-Vergleich).
 
 **Loslegen im neuen Chat:**
 ```bash
@@ -607,18 +664,22 @@ flutter build linux --debug
 - Einziges Fremdpaket: `file_selector ^1.1.0` (nur für den Ordner-Dialog,
   hinter `FolderPicker` gekapselt). **Kein** `pytest`, **kein** `paramiko`.
 
-**Als Nächstes sinnvoll:** (a) **Restore vom Ziel beweisen** – Motor auf
-SOUNDSTATION ablegen (Rückbaubefehl dokumentieren), dort `verify` und `pull`
-+ `restore` auf Windows laufen lassen; (b) **#11** – echte Repo-Daten in die
-GUI, damit die Diff-Ansicht aus #6 auf echten Manifesten läuft; (c)
-**WLAN-Durchsatz** (5 GHz/Kabel) vor dem ersten großen Lauf; (d)
-Manifest-Dedupe (§ 10 Punkt 3) – Delta-Push ist erledigt (#10 Schritt 3);
-(e) **Sync-Code nach D11** (Drei-Wege-Vergleich + Konfliktkopie, eigenes Ticket).
+**Als Nächstes sinnvoll:** (a) **Repo `E:\Backup 01` neu anlegen** und den ersten
+echten Snapshot schreiben (jetzt möglich, #7 erledigt); (b) **Restore vom Ziel
+beweisen** – Motor auf SOUNDSTATION ablegen (Rückbaubefehl dokumentieren), dort
+`verify` und `pull` + `restore` auf Windows laufen lassen (#12); (c)
+**WLAN-Durchsatz** (5 GHz/Kabel) vor dem ersten großen Lauf (#10); (d)
+Manifest-Dedupe (§ 10 Punkt 3, #13) – Delta-Push ist erledigt (#10 Schritt 3);
+(e) **Sync-Code nach D11** (Drei-Wege-Vergleich + Konfliktkopie, eigenes Ticket);
+(f) #16 Bild-Vergleich, #17 Vorschau vor dem Sichern.
 
 ## Backlog (GitHub Issues)
 
-**Stand 24.12. 00:00: siebzehn Issues – #1, #2, #3, #4, #5, #6, #8, #9 und #15
-CLOSED; #7, #10–#14, #16 und #17 offen.** **#11:** Schritte 1–3 am 23.12. umgesetzt
+**Stand 24.12. 11:30: siebzehn Issues – #1, #2, #3, #4, #5, #6, #7, #8, #9 und
+#15 CLOSED; #10–#14, #16 und #17 offen.** **#7:** am 24.12. abgeschlossen
+(Vollformat durchgelaufen, Platte gesund, `E:` freigegeben, Altlasten auf
+SOUNDSTATION entfernt) – nur Doku, kein Code, kein Versions-Bump.
+**#11:** Schritte 1–3 am 23.12. umgesetzt
 (Motor 0.3.0 `catalog`, GUI 0.7.0, echte Repo-Daten) – offen war Schritt 4
 (Klick-Vergleich), jetzt **#15**. **#15:** am 23.12. umgesetzt (Motor 0.4.0
 `diff-file`, GUI 0.8.0) – offen nur die Abnahme am Gerät.
@@ -635,7 +696,7 @@ Repo-Daten, **#12** Restore vom Ziel beweisen, **#13** Manifest als Block,
 | **4** | Flutter-App: Änderungen anzeigen (alt → neu) je Datei | Code | #3 – **umgesetzt 23.12.** (GUI 0.4.0, Commit `ca5a1f7`, CLOSED) |
 | **2** | Motor wählen: restic / kopia / eigenes Verfahren (D5) | Entscheidung | keine – **fertig 23.12.: eigenes Chunk-Format** (Commit `22c1c77`, CLOSED) |
 | **5** | Erstes echtes Backup auf `E:` (Repo anlegen + Snapshot) | Code/System | **fertig 23.12.** (Motor 0.1.0, GUI 0.5.0, Commit `1866e62`, CLOSED) – Folgearbeit in #11/#12/#13 |
-| **7** | Harddisk `E:` nach dem Vollformat prüfen und freigeben | Hardware | Nachtlauf 24.12. 00:00 |
+| **7** | Harddisk `E:` nach dem Vollformat prüfen und freigeben | Hardware | **fertig 24.12.** – Vollformat 05:14:10 durch, NTFS/BUDISC/1,82 TiB frei, SMART 5/197/198/199 = 0, keine Disk-Fehler; Task + Bat **gelöscht** (CLOSED) |
 | **6** | Flutter-App: grafische Diff-Ansicht (GitHub-Stil) | Code, Prio 2 | #4 – **fertig 23.12.** (GUI 0.6.0: zwei Spalten, Umschalter, 1-MiB-Grenze, CLOSED); echte Manifeste mit #11 |
 | **8** | Konzept: mehrere Geräte auf denselben Stand (D11) | Konzept | nach #2 – **fertig 23.12.** (D11 entschieden: bidirektional + Konfliktkopie, `docs/architektur.md`, **CLOSED**) |
 | **9** | GUI: Dark Mode (Standard dunkel, umschaltbar auf hell) | Code | nach #1/#3 – **fertig 23.12.** (GUI 0.3.0, Commit `fee458f`, CLOSED) |
@@ -644,7 +705,9 @@ Repo-Daten, **#12** Restore vom Ziel beweisen, **#13** Manifest als Block,
 **#10:** Schritt 3 (Delta-Push) ist erledigt; offen bleiben die Messungen
 (5 GHz/Kabel, `ssh -c`) und die parallele Kompression – ohne Hardware nicht
 sinnvoll zu erledigen.
-**Erst nach 24.12. 00:00:** #7; danach Wiederaufbau von `E:\Backup 01`.
+**#7 ist erledigt (24.12.) → jetzt startbar:** Wiederaufbau von `E:\Backup 01`
+(Motor 0.4.0, Repo anlegen + erster Snapshot), danach #16 (Bild-Vergleich),
+#12 (Restore vom Ziel beweisen), #17 (Vorschau vor dem Sichern).
 
 **Noch kein Issue (bewusst klein, gehört in den Harddisk-Chat):**
 

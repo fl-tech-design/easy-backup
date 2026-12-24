@@ -114,19 +114,27 @@ Schaltfläche „Sichern").
 - Gegenseite nach `docs/api.md` mit Daten aus dem Motor (Ticket #2/#5)
 - grafische Diff-Ansicht im GitHub-Stil (Prio 2)
 
-## Reihenfolge-Hinweis (Stand 23.12.2026)
+## Reihenfolge-Hinweis (Stand 24.12.2026)
 
-Für **24.12. 00:00** ist ein **Vollformat von `E:`** eingeplant (Task
+Für **24.12. 00:00** war ein **Vollformat von `E:`** eingeplant (Task
 `FormatE_Voll`, siehe `/home/tohan/backups/soundstation-aenderungen.md`).
 Ein Vollformat löscht das Volume → **Repo-Init erst nach diesem Lauf**
 (S1 verschiebt sich auf „nach dem Nachtlauf"). Bis dahin können Code, Tests und
 Spezifikation fertig sein, aber kein Repository auf `E:` angelegt werden.
 
+**Ergebnis 24.12.:** Der Task formtierte um 00:00 nicht (Skript blieb bei
+`pause`); der Nutzer startete die Vollformatierung **manuell** – sie lief
+**vollständig durch** (Ende **05:14:10**, Ntfs-Id 98 „Volume E: ist
+fehlerfrei", keine Disk-Fehler, SMART 5/197/198/199 = 0). `E:` ist
+**NTFS/BUDISC, leer, 1,82 TiB frei** ⇒ **freigegeben**, das alte
+`E:\Backup 01` ist gelöscht. Task und Skript wurden entfernt (Ticket #7
+**CLOSED**). **S1 ist damit frei: Repo `E:\Backup 01` neu anlegen.**
+
 ## Risiken / offene Punkte
 
 | Risiko | Gegenmaßnahme |
 |---|---|
-| Vollformat lief nicht durch (Hänger bei 5,4 %) | `E:` funktioniert als NTFS; optional Nachtlauf oder `chkdsk /r` als Oberflächentest |
+| Vollformat lief am 23.12. nicht durch (Hänger bei 5,4 %) | **24.12. erledigt:** zweiter, manueller Lauf lief vollständig durch (`E:` leer, NTFS, SMART 5/197/198/199 = 0, keine Disk-Fehler) – Ursache des Hängers bleibt ungeklärt, trat nicht wieder auf |
 | Seagate ST4000DM000: **6107 UDMA-CRC-Fehler** (kumuliert, aktuell konstant) | Kabel/Port prüfen, danach Zähler beobachten |
 | Seagate `Load_Cycle_Count` 158 716 in 30 741 h | APM/Idle-Parken prüfen, bevor sie als Backup-Ziel dauerhaft läuft |
 | `K:`/`L:` sind FAT32 | nur als Quelle nutzen; Ziel bleibt NTFS |
