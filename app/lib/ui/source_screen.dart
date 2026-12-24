@@ -125,23 +125,41 @@ class _SourceScreenState extends State<SourceScreen> {
     return _persist(updated, 'Zuordnung konnte nicht gespeichert werden');
   }
 
+  /// Entfernt eine Quelle aus der Liste – erst nach Rückfrage.
+  ///
+  /// Nur die Zuordnung in `sources.json` verschwindet; im Repo bleibt alles
+  /// (Snapshots und Packs werden nicht angefasst).
+  Future<void> _removeSource(Source source) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => _RemoveSourceDialog(source: source),
+    );
+    if (confirmed != true || !mounted) {
+      return;
+    }
+    final updated = <Source>[
+      for (final entry in _sources)
+        if (entry.id != source.id) entry,
+    ];
+    await _persist(updated, 'Quelle konnte nicht entfernt werden');
+  }
+
   Future<void> _addSource() async {
-    final draft = await showDialog<_SourceDraft>(
+    final path = await showDialog<String>(
       context: context,
       builder: (context) => _AddSourceDialog(
         folderPicker: widget.folderPicker,
         existingPaths: <String>[for (final source in _sources) source.path],
       ),
     );
-    if (draft == null) {
+    if (path == null) {
       return;
     }
     final source = Source(
-      id: Source.suggestId(draft.path, _sources.map((each) => each.id)),
-      // Ohne Rechner-Angabe liegt der Ordner auf dieser Maschine.
-      kind: draft.host == null ? SourceKind.local : SourceKind.remote,
-      path: draft.path,
-      host: draft.host,
+      id: Source.suggestId(path, _sources.map((each) => each.id)),
+      // Der Ordner liegt immer auf dieser Maschine; das Ziel ist der Server.
+      kind: SourceKind.local,
+      path: path,
     );
     await _persist(
       <Source>[..._sources, source],
@@ -204,6 +222,7 @@ class _SourceScreenState extends State<SourceScreen> {
             status: SourceStatus.fromJobs(source, _jobs),
             onAssign: (targetId) => _assignTarget(source, targetId),
             onBackup: _canRunBackup ? () => _runBackup(source) : null,
+            onRemove: () => _removeSource(source),
           ),
       ],
     );
@@ -267,6 +286,7 @@ class _SourceCard extends StatelessWidget {
     required this.targets,
     required this.status,
     required this.onAssign,
+    required this.onRemove,
     this.onBackup,
   });
 
@@ -274,6 +294,9 @@ class _SourceCard extends StatelessWidget {
   final List<Target> targets;
   final SourceStatus status;
   final ValueChanged<String?> onAssign;
+
+  /// Nimmt die Quelle aus der Liste (mit Rückfrage im Screen).
+  final VoidCallback onRemove;
 
   /// Startet eine echte Sicherung; `null` = Motor nicht angebunden.
   final VoidCallback? onBackup;
@@ -383,6 +406,12 @@ class _SourceCard extends StatelessWidget {
                     icon: const Icon(Icons.save_alt),
                     label: const Text('Sichern'),
                   ),
+                ),
+                OutlinedButton.icon(
+                  key: Key('source-remove-${source.id}'),
+                  onPressed: onRemove,
+                  icon: const Icon(Icons.delete_outline),
+                  label: const Text('Entfernen'),
                 ),
               ],
             ),
@@ -516,16 +545,12 @@ class _HintBadge extends StatelessWidget {
   }
 }
 
-/// Ergebnis des Dialogs „Quelle hinzufügen".
-class _SourceDraft {
-  const _SourceDraft({required this.path, this.host});
-
-  final String path;
-  final String? host;
-}
-
 /// Dialog „Quelle hinzufügen": Ordner-Dialog (`file_selector`) **oder** Pfad
-/// eintippen – beides landet in derselben Prüfung.
+/// eintippen – beides landet in derselben Prüfung. Liefert den Pfad oder
+/// `null` bei Abbruch.
+///
+/// Kein Rechner-Feld: gesichert wird immer von dieser Maschine auf das
+/// Serverziel (Ziel kommt aus den Einstellungen, nicht aus der Quelle).
 class _AddSourceDialog extends StatefulWidget {
   const _AddSourceDialog({
     required this.folderPicker,
@@ -541,13 +566,11 @@ class _AddSourceDialog extends StatefulWidget {
 
 class _AddSourceDialogState extends State<_AddSourceDialog> {
   final TextEditingController _pathController = TextEditingController();
-  final TextEditingController _hostController = TextEditingController();
   String? _error;
 
   @override
   void dispose() {
     _pathController.dispose();
-    _hostController.dispose();
     super.dispose();
   }
 
@@ -581,10 +604,7 @@ class _AddSourceDialogState extends State<_AddSourceDialog> {
       setState(() => _error = 'Diese Quelle gibt es schon');
       return;
     }
-    final host = _hostController.text.trim();
-    Navigator.of(context).pop(
-      _SourceDraft(path: path, host: host.isEmpty ? null : host),
-    );
+    Navigator.of(context).pop(path);
   }
 
   @override
@@ -615,15 +635,6 @@ class _AddSourceDialogState extends State<_AddSourceDialog> {
               icon: const Icon(Icons.folder_open),
               label: const Text('Ordner wählen…'),
             ),
-            const SizedBox(height: 4),
-            TextField(
-              key: const Key('add-source-host'),
-              controller: _hostController,
-              decoration: const InputDecoration(
-                labelText: 'Rechner (leer = dieser Rechner)',
-                border: OutlineInputBorder(),
-              ),
-            ),
             if (_error != null) ...<Widget>[
               const SizedBox(height: 12),
               Text(
@@ -646,6 +657,53 @@ class _AddSourceDialogState extends State<_AddSourceDialog> {
           key: const Key('add-source-confirm'),
           onPressed: _submit,
           child: const Text('Hinzufügen'),
+        ),
+      ],
+    );
+  }
+}
+
+/// Rückfrage vor dem Entfernen einer Quelle.
+///
+/// Klarstellung in der Meldung: nur die Zuordnung in `sources.json` geht weg,
+/// im Repo bleibt alles.
+class _RemoveSourceDialog extends StatelessWidget {
+  const _RemoveSourceDialog({required this.source});
+
+  final Source source;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return AlertDialog(
+      key: const Key('remove-source-dialog'),
+      title: const Text('Quelle entfernen?'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(source.displayLabel, style: theme.textTheme.titleSmall),
+          const SizedBox(height: 8),
+          const Text(
+            'Die Quelle verschwindet aus der Liste. Im Repo bleibt alles '
+            'erhalten – Snapshots und Packs werden nicht gelöscht.',
+          ),
+        ],
+      ),
+      actions: <Widget>[
+        TextButton(
+          key: const Key('remove-source-cancel'),
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text('Abbrechen'),
+        ),
+        FilledButton(
+          key: const Key('remove-source-confirm'),
+          style: FilledButton.styleFrom(
+            backgroundColor: theme.colorScheme.error,
+            foregroundColor: theme.colorScheme.onError,
+          ),
+          onPressed: () => Navigator.of(context).pop(true),
+          child: const Text('Entfernen'),
         ),
       ],
     );
@@ -721,8 +779,7 @@ class _SourcesEmptyView extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              'Mit „Quelle hinzufügen" einen Ordner anlegen. '
-              'Mock-Daten: app/assets/mock/sources.json',
+              'Mit „Quelle hinzufügen" einen Ordner anlegen.',
               style: theme.textTheme.bodySmall,
               textAlign: TextAlign.center,
             ),

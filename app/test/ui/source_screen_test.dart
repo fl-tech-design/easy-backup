@@ -344,6 +344,55 @@ void main() {
     );
   });
 
+  testWidgets('Quelle entfernen fragt nach und speichert die kürzere Liste',
+      (tester) async {
+    final sink = _MemorySourceSink();
+    await _pump(tester, sink: sink);
+
+    await tester.tap(find.byKey(const Key('source-remove-k-ai-hq')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('remove-source-dialog')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('remove-source-confirm')));
+    await tester.pumpAndSettle();
+
+    expect(sink.saves, 1);
+    expect(
+      sink.stored!.map((each) => each.id).toList(),
+      <String>['k-backup', 'wsl-home'],
+    );
+    expect(find.byKey(const Key('source-tile-k-ai-hq')), findsNothing);
+    expect(find.byKey(const Key('source-tile-k-backup')), findsOneWidget);
+  });
+
+  testWidgets('Quelle entfernen abbrechen lässt die Liste unberührt',
+      (tester) async {
+    final sink = _MemorySourceSink();
+    await _pump(tester, sink: sink);
+
+    await tester.tap(find.byKey(const Key('source-remove-k-backup')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('remove-source-cancel')));
+    await tester.pumpAndSettle();
+
+    expect(sink.saves, 0);
+    expect(find.byKey(const Key('source-tile-k-backup')), findsOneWidget);
+  });
+
+  testWidgets('Dialog „Quelle hinzufügen" hat kein Rechner-Feld',
+      (tester) async {
+    await _pump(tester);
+
+    await tester.tap(find.byKey(const Key('source-add')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('add-source-host')), findsNothing);
+    expect(
+      find.text('Rechner (leer = dieser Rechner)'),
+      findsNothing,
+    );
+  });
+
   testWidgets('Ordner-Dialog füllt den Pfad', (tester) async {
     final picker = _FakeFolderPicker('/home/tohan/Dokumente');
     await _pump(tester, folderPicker: picker);

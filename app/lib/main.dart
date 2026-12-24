@@ -19,7 +19,7 @@ import 'ui/target_screen.dart';
 ///
 /// Getrennte Versionierung: Der Agent hat eine eigene Nummer (`agent/VERSION`,
 /// derzeit 0.4.0) – nie dieselbe Nummer für beides.
-const String appVersion = '0.8.0';
+const String appVersion = '0.9.0';
 
 /// Erscheinungsbild beim ersten Start, solange nichts gespeichert ist.
 const AppThemeMode defaultThemeMode = AppThemeMode.dark;
@@ -96,8 +96,11 @@ class _EasyBackupAppState extends State<EasyBackupApp> {
   }
 }
 
-/// Rahmen mit Navigationsschiene: „Ziele" (Ticket #1), „Quellen" (#3) und
+/// Rahmen mit Navigationsschiene: „Quellen" (#3), „Ziele" (#1) und
 /// „Änderungen" (#4).
+///
+/// Reihenfolge: **Quellen zuerst** – man wählt zuerst, was gesichert werden
+/// soll, danach das Ziel. „Änderungen" steht unten.
 ///
 /// Alle Screens bleiben geladen ([IndexedStack]), damit ein Wechsel die
 /// Liste nicht neu einliest und die Auswahl erhalten bleibt.
@@ -150,12 +153,12 @@ class _HomeShellState extends State<HomeShell> {
             }),
             destinations: const <NavigationRailDestination>[
               NavigationRailDestination(
-                icon: Icon(Icons.storage),
-                label: Text('Ziele'),
-              ),
-              NavigationRailDestination(
                 icon: Icon(Icons.folder_open),
                 label: Text('Quellen'),
+              ),
+              NavigationRailDestination(
+                icon: Icon(Icons.storage),
+                label: Text('Ziele'),
               ),
               NavigationRailDestination(
                 icon: Icon(Icons.difference_outlined),
@@ -189,11 +192,6 @@ class _HomeShellState extends State<HomeShell> {
             child: IndexedStack(
               index: _index,
               children: <Widget>[
-                TargetScreen(
-                  source: TargetRepository(),
-                  selectionSink: SelectionStore(),
-                  engineStore: EngineSettingsStore(),
-                ),
                 SourceScreen(
                   sourceSource: _sources,
                   jobSource: CatalogJobSource(
@@ -206,6 +204,11 @@ class _HomeShellState extends State<HomeShell> {
                   engineStore: EngineSettingsStore(),
                   backupRunner: EngineBackupRunner(),
                   onDataChanged: () => setState(() => _dataToken++),
+                ),
+                TargetScreen(
+                  source: TargetRepository(),
+                  selectionSink: SelectionStore(),
+                  engineStore: EngineSettingsStore(),
                 ),
                 ChangeScreen(
                   key: ValueKey<int>(_dataToken),

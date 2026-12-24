@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:app/main.dart';
 
 void main() {
-  testWidgets('Navigationsschiene führt von den Zielen zu den Quellen',
+  testWidgets('Navigationsschiene führt von den Quellen zu den Zielen',
       (tester) async {
     tester.view.physicalSize = const Size(1400, 1600);
     tester.view.devicePixelRatio = 1.0;
@@ -17,13 +17,7 @@ void main() {
     await tester.pump();
 
     expect(find.byKey(const Key('home-rail')), findsOneWidget);
-    expect(find.text('Backup-Ziel wählen'), findsOneWidget);
-    expect(find.text('Backup-Quellen'), findsNothing);
-
-    await tester.tap(find.text('Quellen'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-
+    // Quellen stehen zuoberst – dort startet die App (GUI 0.9.0).
     expect(find.text('Backup-Quellen'), findsOneWidget);
     expect(find.text('Backup-Ziel wählen'), findsNothing);
 
@@ -32,6 +26,13 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.text('Backup-Ziel wählen'), findsOneWidget);
+    expect(find.text('Backup-Quellen'), findsNothing);
+
+    await tester.tap(find.text('Quellen'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Backup-Quellen'), findsOneWidget);
   });
 
   testWidgets('Navigationsschiene führt zu den Änderungen', (tester) async {
@@ -52,6 +53,6 @@ void main() {
   });
 
   test('GUI-Version passt zu pubspec.yaml', () {
-    expect(appVersion, '0.8.0');
+    expect(appVersion, '0.9.0');
   });
 }
