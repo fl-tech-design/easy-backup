@@ -675,19 +675,26 @@ Manifest-Dedupe (§ 10 Punkt 3, #13) – Delta-Push ist erledigt (#10 Schritt 3)
 
 ## Backlog (GitHub Issues)
 
-**Stand 24.12. 11:30: siebzehn Issues – #1, #2, #3, #4, #5, #6, #7, #8, #9 und
-#15 CLOSED; #10–#14, #16 und #17 offen.** **#7:** am 24.12. abgeschlossen
-(Vollformat durchgelaufen, Platte gesund, `E:` freigegeben, Altlasten auf
-SOUNDSTATION entfernt) – nur Doku, kein Code, kein Versions-Bump.
-**#11:** Schritte 1–3 am 23.12. umgesetzt
-(Motor 0.3.0 `catalog`, GUI 0.7.0, echte Repo-Daten) – offen war Schritt 4
-(Klick-Vergleich), jetzt **#15**. **#15:** am 23.12. umgesetzt (Motor 0.4.0
-`diff-file`, GUI 0.8.0) – offen nur die Abnahme am Gerät.
-**#10:** Schritt 3 (Delta-Push) am 23.12. umgesetzt (Motor 0.2.0) – Issue bleibt
-offen, bis Schritt 1/2/4 gemessen und dokumentiert sind.
+**Stand 24.12. 12:10: neunzehn Issues – #1–#9, #11 und #15 CLOSED;
+#10, #12, #13, #14, #16, #17, #18 und #19 offen.** **#7:** am 24.12.
+abgeschlossen (Vollformat durchgelaufen, Platte gesund, `E:` freigegeben,
+Altlasten auf SOUNDSTATION entfernt) – nur Doku, kein Code, kein Versions-Bump.
+**#11:** am 24.12. geschlossen (Schritte 1–3 umgesetzt, Schritt 4 = Klick-Vergleich
+erledigt in **#15**). **#15:** am 23.12. umgesetzt (Motor 0.4.0 `diff-file`,
+GUI 0.8.0) – abgenommen.
+**#10** (Transport) am 24.12. neu ausgerichtet: nicht Durchsatz, sondern
+**Kompression vor der Übertragung** (Daten klein halten, am Ziel entpacken) –
+Delta-Push (Schritt 3) ist seit Motor 0.2.0 umgesetzt.
+**#17** (Vorschau vor dem Sichern) um das **Datamanager-Zielbild** erweitert:
+nur Backup-Ordner + zu sichernde Ordner, Ordner wählen → Vorschau (neu/alt)
+→ anhaken (GitHub-Stil) → sichern; Ordner einzeln sicherbar.
 Neu angelegt am 23.12.: **#10** Durchsatz/Delta-Push, **#11** GUI auf echten
 Repo-Daten, **#12** Restore vom Ziel beweisen, **#13** Manifest als Block,
 **#14** Konzept 3D-Objekte vergleichen.
+**Neu angelegt am 24.12.: #18 `home_main` von Platte `D:` (renderstation,
+`/mnt/d/home_main`, aktueller bereinigter Home-Stand) auf das neue `E:` sichern;
+#19 Offline-Backup auf externer Harddisk (wöchentlich) + Acer Home Station als
+Spiegel`** (`home_main_fl-tech-design` ist gelöscht – AI-Reste, nicht relevant).
 
 | # | Titel | Art | Abhängigkeit |
 |---|---|---|---|
