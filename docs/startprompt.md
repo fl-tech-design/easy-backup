@@ -1,5 +1,12 @@
 # Startprompt für den Flutter-Chat (Ticket #1)
 
+> **ALTBESTAND (25.12.2026):** Die gültigen Prompts liegen lokal außerhalb dieses
+> Repos (es wird auf GitHub öffentlich gespiegelt):
+> `/home/tohan/backups/easy-backup-startprompt.txt` (Chat-Start) und
+> `/home/tohan/backups/easy-backup-ticket-prompt.txt` (Ticket).
+> Tickets liegen auf **Gitea** (`gitea-issue show easy-backup <nr>`), nicht mehr
+> auf GitHub. Dieser Text bleibt als Detail für den Flutter-Chat (Ticket #1).
+
 Arbeitsverzeichnis: **`/home/tohan/project_easy_backup`** (WSL Ubuntu) ·
 Repo: **fl-tech-design/easy-backup** · Stand: 2026-12-23.
 
@@ -20,7 +27,7 @@ Einstieg in dieser Reihenfolge:
    nie raten, read-only Bericht zuerst, keine Commits/Pushes ohne Freigabe).
 3. docs/api.md lesen – das ist der API-Vertrag, gegen den die App gebaut wird
    (Mock-Daten mit genau denselben Feldern).
-4. Ticket holen: gh issue view 1 -R fl-tech-design/easy-backup --comments
+4. Ticket holen (Gitea): gitea-issue show easy-backup 1
 
 Aufgabe: Flutter-Projekt app/ anlegen (Version 0.1.0) und den Start-Screen
 „Backup-Ziel" mit den Mock-Daten aus docs/api.md lauffähig machen:

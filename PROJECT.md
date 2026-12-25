@@ -1,12 +1,12 @@
 # Project Brain – Easy Backup
 
 > **Einstiegspunkt für neue Chats.** Kurz und aktuell, **ohne Ticketspiegel**.
-> Tickets, Status und Verlauf stehen **ausschließlich in GitHub**:
-> `gh issue list -R fl-tech-design/easy-backup --state all`.
+> Tickets, Status und Verlauf stehen auf **Gitea**:
+> `gitea-issue list easy-backup` · Board: `gitea-issue board easy-backup`.
 > Chronologie, Messwerte und Abnahmen: **`docs/historie.md`**.
 > **Pflegeregel:** Diese Datei wird nur bei **technischen** Änderungen aktualisiert
 > (Stand, Versionen, Systeme, Fallstricke, Probleme). Tickets nur als Nummer + Status,
-> Details in GitHub. Stand: **2026-12-24, 16:25**.
+> Details in Gitea. Stand: **2026-12-25**.
 
 ## Was ist das
 
@@ -157,9 +157,11 @@ Ticket #32). Entschieden: **D1–D6, D8, D11** – Details in `docs/entscheidung
 
 ## Tickets
 
-Tickets, Status und Diskussion stehen **ausschließlich in GitHub**:
-`gh issue list -R fl-tech-design/easy-backup --state all` ·
-`gh issue view <nr> -R fl-tech-design/easy-backup --comments`.
+Tickets, Status und Diskussion stehen auf **Gitea** (fl-tech-design/easy-backup):
+`gitea-issue list easy-backup` · `gitea-issue show easy-backup <nr>` ·
+Board `gitea-issue board easy-backup` (ToDo / In Arbeit / Erledigt) ·
+Web `http://192.168.1.25:3000/fl-tech-design/easy-backup/issues/<nr>`.
+GitHub ist nur noch Zweitkopie – kein `gh issue` mehr benutzen.
 Hier stehen **keine** Tickettexte und keine Backlog-Tabelle.
 
 **Reihenfolge = Abarbeitungsreihenfolge:** die **tiefste offene Nummer** ist das

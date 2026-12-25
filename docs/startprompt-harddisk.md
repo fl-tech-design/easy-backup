@@ -1,5 +1,11 @@
 # Startprompt für den Festplatten-Chat (E:, SMART, SOUNDSTATION)
 
+> **ALTBESTAND (25.12.2026):** Die gültigen Prompts liegen lokal außerhalb dieses
+> Repos (es wird auf GitHub öffentlich gespiegelt):
+> `/home/tohan/backups/easy-backup-startprompt.txt` (Chat-Start) und
+> `/home/tohan/backups/easy-backup-ticket-prompt.txt` (Ticket).
+> Tickets liegen auf **Gitea** (`gitea-issue show easy-backup <nr>`).
+
 > Gegenstück zu `docs/startprompt.md`. **Alle Hardware-Themen gehören hierher**
 > – nicht in den Flutter-Chat (Ticket #1).
 
